@@ -1,362 +1,213 @@
 import 'package:flutter/material.dart';
-import '../models/models.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../models/models.dart';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FinancialCard — white card with Slate-200 border & subtle shadow (Level 2)
-// ─────────────────────────────────────────────────────────────────────────────
-class FinancialCard extends StatelessWidget {
-  const FinancialCard({
+class FinanceCard extends StatelessWidget {
+  const FinanceCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
-    this.radius = 16.0,
+    this.color = AppColors.surface,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final double radius;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
+      padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: AppColors.cardBorder),
+        color: color,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.border),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0F0F172A),
-            blurRadius: 6,
+            color: Color(0x0F020817),
+            blurRadius: 10,
             offset: Offset(0, 4),
           ),
         ],
       ),
-      padding: padding,
       child: child,
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// StatusBadge — pill-shaped tinted badge (teal success, orange warning, etc.)
-// ─────────────────────────────────────────────────────────────────────────────
-class StatusBadge extends StatelessWidget {
-  const StatusBadge({
+class AppHeader extends StatelessWidget {
+  const AppHeader({
     super.key,
-    required this.label,
-    this.bgColor = const Color(0xFFECFDF5),
-    this.textColor = const Color(0xFF0F766E),
+    required this.title,
+    this.subtitle,
+    this.leading,
+    this.trailing,
+    this.compact = false,
   });
 
-  final String label;
-  final Color bgColor;
-  final Color textColor;
-
-  factory StatusBadge.positive(String label) => StatusBadge(
-        label: label,
-        bgColor: const Color(0xFFECFDF5),
-        textColor: const Color(0xFF0F766E),
-      );
-
-  factory StatusBadge.warning(String label) => StatusBadge(
-        label: label,
-        bgColor: const Color(0xFFFFF7ED),
-        textColor: const Color(0xFFC2410C),
-      );
-
-  factory StatusBadge.danger(String label) => StatusBadge(
-        label: label,
-        bgColor: const Color(0xFFFFF1F2),
-        textColor: const Color(0xFFBE123C),
-      );
-
-  factory StatusBadge.info(String label) => StatusBadge(
-        label: label,
-        bgColor: const Color(0xFFEFF6FF),
-        textColor: const Color(0xFF1D4ED8),
-      );
+  final String title;
+  final String? subtitle;
+  final Widget? leading;
+  final Widget? trailing;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(99),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, compact ? 8 : 14, 16, 10),
+      child: Row(
+        children: [
+          if (leading != null) ...[
+            leading!,
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (subtitle != null) ...[
+                  Text(subtitle!, style: AppTextStyles.caption()),
+                  const SizedBox(height: 3),
+                ],
+                Text(title, style: AppTextStyles.headline()),
+              ],
+            ),
+          ),
+          if (trailing != null) trailing!,
+        ],
       ),
-      child: Text(label, style: AppTextStyles.labelMd(color: textColor)),
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SectionHeader — title + optional trailing action link
-// ─────────────────────────────────────────────────────────────────────────────
-class SectionHeader extends StatelessWidget {
-  const SectionHeader({
+class SectionTitle extends StatelessWidget {
+  const SectionTitle({
     super.key,
     required this.title,
-    this.actionLabel,
+    this.action,
     this.onAction,
   });
 
   final String title;
-  final String? actionLabel;
+  final String? action;
   final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(title, style: AppTextStyles.titleLg()),
-        if (actionLabel != null)
-          GestureDetector(
-            onTap: onAction,
-            child: Text(
-              actionLabel!,
-              style: AppTextStyles.bodyMdSemiBold(
-                  color: AppColors.primaryContainer),
+        Expanded(child: Text(title, style: AppTextStyles.title())),
+        if (action != null)
+          TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             ),
+            child: Text(action!, style: AppTextStyles.caption(color: AppColors.primary)),
           ),
       ],
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// TransactionTile — single row in a transaction list
-// ─────────────────────────────────────────────────────────────────────────────
-class TransactionTile extends StatelessWidget {
-  const TransactionTile({super.key, required this.transaction, this.showDivider = true});
+class IconBubble extends StatelessWidget {
+  const IconBubble({
+    super.key,
+    required this.icon,
+    required this.color,
+    this.background,
+    this.size = 40,
+  });
 
-  final Transaction transaction;
-  final bool showDivider;
-
-  @override
-  Widget build(BuildContext context) {
-    final isIncome = transaction.type == TransactionType.income;
-    final amountColor = isIncome ? AppColors.incomeGreen : AppColors.expenseRed;
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            children: [
-              // Category icon
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: transaction.iconBg,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(transaction.icon, color: transaction.iconColor, size: 22),
-              ),
-              const SizedBox(width: 12),
-              // Title & category
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(transaction.title,
-                        style: AppTextStyles.bodyLgSemiBold()),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${transaction.category} · ${_formatDate(transaction.date)}',
-                      style: AppTextStyles.bodyMd(),
-                    ),
-                  ],
-                ),
-              ),
-              // Amount
-              Text(
-                transaction.formattedAmount,
-                style: AppTextStyles.bodyLgSemiBold(color: amountColor),
-              ),
-            ],
-          ),
-        ),
-        if (showDivider)
-          const Divider(height: 1, thickness: 1, color: AppColors.divider),
-      ],
-    );
-  }
-
-  String _formatDate(DateTime date) {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-    ];
-    return '${months[date.month - 1]} ${date.day}';
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// BudgetCategoryCard — per-category card with accent stripe + progress bar
-// ─────────────────────────────────────────────────────────────────────────────
-class BudgetCategoryCard extends StatelessWidget {
-  const BudgetCategoryCard({super.key, required this.category});
-
-  final BudgetCategory category;
-
-  Color get _barColor {
-    switch (category.status) {
-      case BudgetStatus.exceeded:
-      case BudgetStatus.critical:
-        return AppColors.expenseRed;
-      case BudgetStatus.warning:
-        return AppColors.warningAmber;
-      case BudgetStatus.safe:
-        return category.accentColor;
-    }
-  }
+  final IconData icon;
+  final Color color;
+  final Color? background;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: size,
+      height: size,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: const [
-          BoxShadow(color: Color(0x0A0F172A), blurRadius: 4, offset: Offset(0, 2)),
-        ],
+        color: background ?? color.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(8),
       ),
-      clipBehavior: Clip.hardEdge,
-      child: IntrinsicHeight(
-        child: Row(
-          children: [
-            // Left accent stripe
-            Container(width: 4, color: category.accentColor),
-            // Content
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: category.accentColor.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(category.icon, color: category.accentColor, size: 20),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(category.name, style: AppTextStyles.bodyLgSemiBold()),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Spent \$${category.spent.toStringAsFixed(0)} of \$${category.total.toStringAsFixed(0)}',
-                                style: AppTextStyles.bodyMd(),
-                              ),
-                            ],
-                          ),
-                        ),
-                        // Percentage + warning icon
-                        Row(
-                          children: [
-                            if (category.status == BudgetStatus.critical ||
-                                category.status == BudgetStatus.exceeded)
-                              const Padding(
-                                padding: EdgeInsets.only(right: 4),
-                                child: Icon(Icons.warning_amber_rounded,
-                                    color: AppColors.expenseRed, size: 16),
-                              ),
-                            Text(
-                              '${category.percentage}%',
-                              style: AppTextStyles.bodyMdSemiBold(
-                                color: category.status == BudgetStatus.safe
-                                    ? AppColors.onSurface
-                                    : _barColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    // Progress bar
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(99),
-                      child: TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0, end: category.progress),
-                        duration: const Duration(milliseconds: 900),
-                        curve: Curves.easeOut,
-                        builder: (_, value, __) => LinearProgressIndicator(
-                          value: value,
-                          minHeight: 7,
-                          backgroundColor: const Color(0xFFE2E8F0),
-                          valueColor: AlwaysStoppedAnimation<Color>(_barColor),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '\$${category.remaining.toStringAsFixed(0)} remaining',
-                      style: AppTextStyles.labelMd(color: AppColors.textSecondary),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: Icon(icon, color: color, size: size * 0.48),
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FilterChipRow — horizontal scrolling filter chips (Monthly / Weekly / Daily)
-// ─────────────────────────────────────────────────────────────────────────────
-class FilterChipRow extends StatelessWidget {
-  const FilterChipRow({
+class StatusPill extends StatelessWidget {
+  const StatusPill({
     super.key,
-    required this.options,
+    required this.label,
+    this.color = AppColors.primary,
+    this.background,
+  });
+
+  final String label;
+  final Color color;
+  final Color? background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: background ?? color.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(label, style: AppTextStyles.tiny(color: color)),
+    );
+  }
+}
+
+class SegmentedTabs extends StatelessWidget {
+  const SegmentedTabs({
+    super.key,
+    required this.values,
     required this.selected,
     required this.onSelected,
   });
 
-  final List<String> options;
+  final List<String> values;
   final String selected;
   final ValueChanged<String> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.border),
+        color: AppColors.surface,
+      ),
       child: Row(
-        children: options.map((opt) {
-          final isSelected = opt == selected;
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: GestureDetector(
-              onTap: () => onSelected(opt),
+        children: values.map((value) {
+          final active = selected == value;
+          return Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: () => onSelected(value),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                duration: const Duration(milliseconds: 180),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppColors.primaryContainer
-                      : AppColors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(99),
+                  color: active ? AppColors.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  opt,
-                  style: AppTextStyles.labelMd(
-                    color: isSelected ? Colors.white : AppColors.onSurfaceVariant,
+                  value,
+                  style: AppTextStyles.tiny(
+                    color: active ? Colors.white : AppColors.textSoft,
                   ),
                 ),
               ),
@@ -368,57 +219,182 @@ class FilterChipRow extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SettingsTile — row used in Profile settings sections
-// ─────────────────────────────────────────────────────────────────────────────
-class SettingsTile extends StatelessWidget {
-  const SettingsTile({
+class TransactionTile extends StatelessWidget {
+  const TransactionTile({
     super.key,
-    required this.icon,
-    required this.label,
-    this.value,
-    this.trailing,
-    this.onTap,
-    this.iconBg = const Color(0xFFEFF6FF),
-    this.iconColor = AppColors.primaryContainer,
+    required this.transaction,
+    this.compact = false,
   });
 
-  final IconData icon;
-  final String label;
-  final String? value;
-  final Widget? trailing;
+  final Transaction transaction;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final amountColor =
+        transaction.type == TransactionType.income ? AppColors.income : AppColors.text;
+
+    return Container(
+      margin: EdgeInsets.only(bottom: compact ? 8 : 10),
+      padding: EdgeInsets.all(compact ? 10 : 12),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSoft,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          IconBubble(
+            icon: transaction.icon,
+            color: transaction.iconColor,
+            background: transaction.iconBackground,
+            size: compact ? 34 : 38,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(transaction.title, style: AppTextStyles.bodyStrong()),
+                const SizedBox(height: 2),
+                Text(transaction.subtitle, style: AppTextStyles.tiny()),
+              ],
+            ),
+          ),
+          Text(
+            transaction.formattedAmount,
+            style: AppTextStyles.bodyStrong(color: amountColor),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class BudgetProgressCard extends StatelessWidget {
+  const BudgetProgressCard({super.key, required this.category});
+
+  final BudgetCategory category;
+
+  @override
+  Widget build(BuildContext context) {
+    final danger = category.progress >= 0.9;
+    final color = danger ? AppColors.expense : category.color;
+
+    return FinanceCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              IconBubble(icon: category.icon, color: color, size: 38),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(category.name, style: AppTextStyles.subtitle()),
+                    Text('${category.percent}% used', style: AppTextStyles.caption()),
+                  ],
+                ),
+              ),
+              Text(
+                '\$${category.spent.toStringAsFixed(0)} / \$${category.total.toStringAsFixed(0)}',
+                style: AppTextStyles.bodyStrong(color: color),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              minHeight: 8,
+              value: category.progress,
+              color: color,
+              backgroundColor: AppColors.border,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class MiniBarChart extends StatelessWidget {
+  const MiniBarChart({
+    super.key,
+    required this.values,
+    this.highlightIndex,
+    this.height = 116,
+  });
+
+  final List<double> values;
+  final int? highlightIndex;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxValue = values.reduce((a, b) => a > b ? a : b);
+    return SizedBox(
+      height: height,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: values.asMap().entries.map((entry) {
+          final index = entry.key;
+          final value = entry.value;
+          final active = highlightIndex == null
+              ? index == values.length - 1
+              : index == highlightIndex;
+          return Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: FractionallySizedBox(
+                heightFactor: (value / maxValue).clamp(0.1, 1),
+                alignment: Alignment.bottomCenter,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  decoration: BoxDecoration(
+                    color: active ? AppColors.primary : const Color(0xFFD9E2EF),
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+class AvatarCircle extends StatelessWidget {
+  const AvatarCircle({
+    super.key,
+    this.initials = 'PK',
+    this.size = 40,
+    this.onTap,
+  });
+
+  final String initials;
+  final double size;
   final VoidCallback? onTap;
-  final Color iconBg;
-  final Color iconColor;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: iconBg,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: iconColor, size: 18),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(label, style: AppTextStyles.bodyLg()),
-            ),
-            if (value != null)
-              Text(value!, style: AppTextStyles.bodyMd()),
-            if (trailing != null) trailing!,
-            if (trailing == null && value == null)
-              const Icon(Icons.chevron_right, color: AppColors.outline, size: 20),
-          ],
+      borderRadius: BorderRadius.circular(size / 2),
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppColors.primaryPale,
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Text(
+          initials,
+          style: AppTextStyles.bodyStrong(color: AppColors.primary),
         ),
       ),
     );

@@ -1,373 +1,238 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
-import '../../shared/widgets/widgets.dart';
-import '../../shared/models/models.dart';
+import '../../core/providers/finance_provider.dart';
+import '../../shared/utils.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  String _selectedPeriod = 'Monthly';
-
-  // Spending data per period (Mon–Sun)
-  static const _spendingData = {
-    'Monthly': [480.0, 320.0, 650.0, 290.0, 510.0, 380.0, 240.0],
-    'Weekly':  [80.0,  55.0,  120.0, 40.0,  95.0,  70.0,  30.0],
-    'Daily':   [12.0,  8.0,   18.0,  5.0,   14.0,  11.0,  4.0],
-  };
-
-  @override
   Widget build(BuildContext context) {
-    final transactions = Transaction.sampleData.take(4).toList();
+    final provider = Provider.of<FinanceProvider>(context);
+    final currencyFormat = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
       body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            // ── App Bar ────────────────────────────────────────────────────
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Good Morning,',
-                            style: AppTextStyles.bodyMd()),
-                        Text('Pavvan 👋',
-                            style: AppTextStyles.headlineLgMobile()),
-                      ],
-                    ),
-                    Stack(
-                      children: [
-                        GestureDetector(
-                          onTap: () {},
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryFixed,
-                              borderRadius: BorderRadius.circular(99),
-                              border: Border.all(color: AppColors.cardBorder),
-                            ),
-                            child: const Icon(
-                              Icons.notifications_outlined,
-                              color: AppColors.primaryContainer,
-                              size: 22,
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          right: 8,
-                          top: 8,
-                          child: Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: AppColors.expenseRed,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  const SizedBox(height: 16),
-
-                  // ── Total Balance Card ─────────────────────────────────
-                  _TotalBalanceCard(),
-
-                  const SizedBox(height: 16),
-
-                  // ── Income / Expense Quick Stats ───────────────────────
-                  Row(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: _QuickStatCard(
-                          label: 'Income',
-                          amount: '\$5,200.00',
-                          icon: Icons.arrow_downward_rounded,
-                          iconBg: const Color(0xFFF0FDF4),
-                          iconColor: AppColors.incomeGreen,
-                          amountColor: AppColors.incomeGreen,
+                      Text('Good Morning,', style: Theme.of(context).textTheme.bodyMedium),
+                      Text('Alex', style: Theme.of(context).textTheme.displayLarge?.copyWith(fontSize: 28)),
+                    ],
+                  ),
+                  GestureDetector(
+                    onTap: () => context.push('/profile'),
+                    child: const CircleAvatar(
+                      radius: 24,
+                      backgroundColor: Colors.white,
+                      child: Icon(Icons.person, size: 32, color: Colors.grey),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.account_balance_wallet, size: 16, color: Colors.grey),
+                                const SizedBox(width: 8),
+                                Text('Balance', style: Theme.of(context).textTheme.bodyMedium),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              currencyFormat.format(provider.balance),
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22),
+                            ),
+                            const SizedBox(height: 12),
+                            const Text('+2.4% this month', style: TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.bold)),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _QuickStatCard(
-                          label: 'Expenses',
-                          amount: '\$1,840.00',
-                          icon: Icons.arrow_upward_rounded,
-                          iconBg: const Color(0xFFFFF1F2),
-                          iconColor: AppColors.expenseRed,
-                          amountColor: AppColors.expenseRed,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.shopping_cart, size: 16, color: Colors.grey),
+                                const SizedBox(width: 8),
+                                Text('Spent', style: Theme.of(context).textTheme.bodyMedium),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              currencyFormat.format(provider.spentThisMonth),
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22),
+                            ),
+                            const SizedBox(height: 12),
+                            const Text('On track with budget', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  ElevatedButton.icon(
+                    onPressed: () => showComingSoonSnackBar(context),
+                    icon: const Icon(Icons.send),
+                    label: const Text('Send'),
+                    style: ElevatedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => showComingSoonSnackBar(context),
+                    icon: const Icon(Icons.download),
+                    label: const Text('Request'),
+                    style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+                  ),
+                  IconButton(
+                    onPressed: () => showComingSoonSnackBar(context),
+                    icon: const Icon(Icons.more_horiz),
+                    style: IconButton.styleFrom(backgroundColor: Colors.grey.shade200),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Activity', style: Theme.of(context).textTheme.titleLarge),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade100,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: const Text('This Month', style: TextStyle(fontSize: 12)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        height: 150,
+                        child: BarChart(
+                          BarChartData(
+                            alignment: BarChartAlignment.spaceAround,
+                            maxY: 100,
+                            barTouchData: BarTouchData(enabled: false),
+                            titlesData: FlTitlesData(
+                              show: true,
+                              bottomTitles: AxisTitles(
+                                sideTitles: SideTitles(
+                                  showTitles: true,
+                                  getTitlesWidget: (value, meta) {
+                                    const titles = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+                                    return Padding(
+                                      padding: const EdgeInsets.only(top: 8.0),
+                                      child: Text(titles[value.toInt()], style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                                    );
+                                  },
+                                ),
+                              ),
+                              leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                              topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                              rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                            ),
+                            borderData: FlBorderData(show: false),
+                            gridData: FlGridData(
+                              show: true,
+                              drawVerticalLine: false,
+                              horizontalInterval: 50,
+                              getDrawingHorizontalLine: (value) => FlLine(color: Colors.grey.shade200, strokeWidth: 1),
+                            ),
+                            barGroups: [
+                              BarChartGroupData(x: 0, barRods: [BarChartRodData(toY: 30, color: Colors.grey.shade300, width: 16, borderRadius: BorderRadius.circular(4))]),
+                              BarChartGroupData(x: 1, barRods: [BarChartRodData(toY: 50, color: Colors.grey.shade300, width: 16, borderRadius: BorderRadius.circular(4))]),
+                              BarChartGroupData(x: 2, barRods: [BarChartRodData(toY: 90, color: Theme.of(context).primaryColor, width: 16, borderRadius: BorderRadius.circular(4))]),
+                              BarChartGroupData(x: 3, barRods: [BarChartRodData(toY: 40, color: Colors.grey.shade300, width: 16, borderRadius: BorderRadius.circular(4))]),
+                              BarChartGroupData(x: 4, barRods: [BarChartRodData(toY: 70, color: Colors.grey.shade300, width: 16, borderRadius: BorderRadius.circular(4))]),
+                              BarChartGroupData(x: 5, barRods: [BarChartRodData(toY: 45, color: Colors.grey.shade300, width: 16, borderRadius: BorderRadius.circular(4))]),
+                              BarChartGroupData(x: 6, barRods: [BarChartRodData(toY: 20, color: Colors.grey.shade300, width: 16, borderRadius: BorderRadius.circular(4))]),
+                            ],
+                          ),
                         ),
                       ),
                     ],
                   ),
-
-                  const SizedBox(height: 16),
-
-                  // ── Spending Overview Chart ────────────────────────────
-                  FinancialCard(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('Spending Overview',
-                                style: AppTextStyles.titleLg()),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        FilterChipRow(
-                          options: const ['Monthly', 'Weekly', 'Daily'],
-                          selected: _selectedPeriod,
-                          onSelected: (v) => setState(() => _selectedPeriod = v),
-                        ),
-                        const SizedBox(height: 20),
-                        SizedBox(
-                          height: 160,
-                          child: _SpendingLineChart(
-                            data: _spendingData[_selectedPeriod]!,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // ── Recent Transactions ────────────────────────────────
-                  SectionHeader(
-                    title: 'Recent Transactions',
-                    actionLabel: 'See All',
-                    onAction: () {},
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  FinancialCard(
-                    padding: EdgeInsets.zero,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(
-                        children: [
-                          ...transactions.asMap().entries.map(
-                            (entry) => TransactionTile(
-                              transaction: entry.value,
-                              showDivider: entry.key < transactions.length - 1,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-                ]),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Total Balance Card
-// ─────────────────────────────────────────────────────────────────────────────
-class _TotalBalanceCard extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return FinancialCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Total Balance', style: AppTextStyles.bodyMd()),
-              StatusBadge.positive('+2.4% this month'),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text('\$24,850.00', style: AppTextStyles.balanceDisplay()),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              const Icon(Icons.credit_card_outlined,
-                  color: AppColors.outline, size: 16),
-              const SizedBox(width: 6),
-              Text('•••• •••• •••• 4291',
-                  style: AppTextStyles.bodyMd()),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(6),
                 ),
-                child: Text('Oct 2024', style: AppTextStyles.labelMd()),
               ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Quick Stat Card (Income / Expense)
-// ─────────────────────────────────────────────────────────────────────────────
-class _QuickStatCard extends StatelessWidget {
-  const _QuickStatCard({
-    required this.label,
-    required this.amount,
-    required this.icon,
-    required this.iconBg,
-    required this.iconColor,
-    required this.amountColor,
-  });
-
-  final String label;
-  final String amount;
-  final IconData icon;
-  final Color iconBg;
-  final Color iconColor;
-  final Color amountColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return FinancialCard(
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
-            child: Icon(icon, color: iconColor, size: 18),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: AppTextStyles.labelMd()),
-                const SizedBox(height: 2),
-                Text(amount,
-                    style: AppTextStyles.bodyLgSemiBold(color: amountColor),
-                    overflow: TextOverflow.ellipsis),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Spending Line Chart
-// ─────────────────────────────────────────────────────────────────────────────
-class _SpendingLineChart extends StatelessWidget {
-  const _SpendingLineChart({required this.data});
-  final List<double> data;
-
-  @override
-  Widget build(BuildContext context) {
-    final spots = data.asMap().entries
-        .map((e) => FlSpot(e.key.toDouble(), e.value))
-        .toList();
-
-    return LineChart(
-      LineChartData(
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          horizontalInterval: data.reduce((a, b) => a > b ? a : b) / 4,
-          getDrawingHorizontalLine: (_) => const FlLine(
-            color: Color(0xFFE2E8F0),
-            strokeWidth: 1,
-          ),
-        ),
-        titlesData: FlTitlesData(
-          leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 28,
-              getTitlesWidget: (value, meta) {
-                const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-                final idx = value.toInt();
-                if (idx < 0 || idx >= days.length) return const SizedBox();
-                return Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    days[idx],
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 11,
-                      color: AppColors.outline,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-        borderData: FlBorderData(show: false),
-        lineBarsData: [
-          LineChartBarData(
-            spots: spots,
-            isCurved: true,
-            curveSmoothness: 0.35,
-            color: AppColors.primaryContainer,
-            barWidth: 2.5,
-            isStrokeCapRound: true,
-            dotData: const FlDotData(show: false),
-            belowBarData: BarAreaData(
-              show: true,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  AppColors.primaryContainer.withOpacity(0.18),
-                  AppColors.primaryContainer.withOpacity(0.0),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Recent Transactions', style: Theme.of(context).textTheme.titleLarge),
+                  TextButton(onPressed: () => context.push('/transactions'), child: const Text('View All')),
                 ],
               ),
-            ),
+              const SizedBox(height: 8),
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: provider.recentTransactions.length,
+                itemBuilder: (context, index) {
+                  final tx = provider.recentTransactions[index];
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: tx.color,
+                        child: Icon(tx.icon, color: Colors.black54),
+                      ),
+                      title: Text(tx.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Text(DateFormat('MMM dd, hh:mm a').format(tx.date)),
+                      trailing: Text(
+                        '${tx.amount > 0 ? '+' : ''}${currencyFormat.format(tx.amount)}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: tx.amount > 0 ? Colors.green : Colors.black,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
-        ],
+        ),
       ),
-      duration: const Duration(milliseconds: 400),
     );
   }
 }

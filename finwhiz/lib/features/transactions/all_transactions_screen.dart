@@ -1,0 +1,48 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/providers/finance_provider.dart';
+
+class AllTransactionsScreen extends StatelessWidget {
+  const AllTransactionsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = Provider.of<FinanceProvider>(context);
+    final currencyFormat = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
+    final transactions = provider.recentTransactions; // For demo, we show all
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('All Transactions'),
+      ),
+      body: ListView.builder(
+        padding: const EdgeInsets.all(24.0),
+        itemCount: transactions.length,
+        itemBuilder: (context, index) {
+          final tx = transactions[index];
+          return Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: tx.color,
+                child: Icon(tx.icon, color: Colors.black54),
+              ),
+              title: Text(tx.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(DateFormat('MMM dd, yyyy • hh:mm a').format(tx.date)),
+              trailing: Text(
+                '${tx.amount > 0 ? '+' : ''}${currencyFormat.format(tx.amount)}',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: tx.amount > 0 ? Colors.green : Colors.black,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

@@ -1,39 +1,29 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../features/home/home_screen.dart';
-import '../../features/analytics/analytics_screen.dart';
-import '../../features/budget/budget_screen.dart';
+import '../../features/auth/login_screen.dart';
+import '../../features/home/main_layout.dart';
 import '../../features/profile/profile_screen.dart';
-import '../../shared/widgets/shell_scaffold.dart';
+import '../../features/transactions/all_transactions_screen.dart';
 
-final GoRouter appRouter = GoRouter(
-  initialLocation: '/home',
-  routes: [
-    ShellRoute(
-      builder: (context, state, child) => ShellScaffold(child: child),
-      routes: [
-        GoRoute(
-          path: '/home',
-          pageBuilder: (context, state) =>
-              const NoTransitionPage(child: HomeScreen()),
-        ),
-        GoRoute(
-          path: '/analytics',
-          pageBuilder: (context, state) =>
-              const NoTransitionPage(child: AnalyticsScreen()),
-        ),
-        GoRoute(
-          path: '/budget',
-          pageBuilder: (context, state) =>
-              const NoTransitionPage(child: BudgetScreen()),
-        ),
-        GoRoute(
-          path: '/profile',
-          pageBuilder: (context, state) =>
-              const NoTransitionPage(child: ProfileScreen()),
-        ),
-      ],
-    ),
-  ],
-);
+class AppRouter {
+  static final router = GoRouter(
+    initialLocation: '/login',
+    routes: [
+      GoRoute(
+        path: '/login',
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/home',
+        builder: (context, state) => const MainLayout(),
+      ),
+      GoRoute(
+        path: '/profile',
+        builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: '/transactions',
+        builder: (context, state) => const AllTransactionsScreen(),
+      ),
+    ],
+  );
+}

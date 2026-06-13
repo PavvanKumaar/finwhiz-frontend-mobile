@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FinWhiz - Tracker</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-primary-fixed-variant": "#003ea8",
+                    "primary-fixed": "#dbe1ff",
+                    "on-primary-fixed": "#00174b",
+                    "surface-container-high": "#e7e7f3",
+                    "tertiary-fixed-dim": "#ffb596",
+                    "on-tertiary": "#ffffff",
+                    "on-primary": "#ffffff",
+                    "outline": "#737686",
+                    "on-background": "#0f172a",
+                    "surface": "#ffffff",
+                    "surface-container-low": "#f8fafc",
+                    "primary-fixed-dim": "#b4c5ff",
+                    "on-error-container": "#93000a",
+                    "error": "#dc2626",
+                    "surface-variant": "#f1f5f9",
+                    "on-error": "#ffffff",
+                    "surface-bright": "#ffffff",
+                    "on-tertiary-container": "#ffede6",
+                    "background": "#f1f5f9",
+                    "tertiary-container": "#bc4800",
+                    "on-secondary": "#ffffff",
+                    "on-primary-container": "#eeefff",
+                    "secondary-fixed-dim": "#4fdbc8",
+                    "on-surface": "#0f172a",
+                    "surface-container-highest": "#e2e8f0",
+                    "surface-container": "#f1f5f9",
+                    "inverse-surface": "#1e293b",
+                    "surface-container-lowest": "#ffffff",
+                    "on-tertiary-fixed-variant": "#7d2d00",
+                    "secondary-container": "#6df5e1",
+                    "primary-container": "#2563eb",
+                    "primary": "#2563eb",
+                    "outline-variant": "#cbd5e1",
+                    "on-surface-variant": "#64748b",
+                    "secondary": "#16a34a",
+                    "surface-tint": "#2563eb",
+                    "surface-dim": "#cbd5e1",
+                    "on-secondary-fixed": "#00201c",
+                    "on-tertiary-fixed": "#360f00",
+                    "inverse-primary": "#b4c5ff",
+                    "tertiary-fixed": "#ffdbcd",
+                    "error-container": "#fee2e2",
+                    "secondary-fixed": "#71f8e4",
+                    "inverse-on-surface": "#f8fafc",
+                    "status-success": "#16a34a",
+                    "status-error": "#dc2626"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "base": "4px",
+                    "gutter": "24px",
+                    "lg": "24px",
+                    "sm": "8px",
+                    "3xl": "64px",
+                    "margin-desktop": "40px",
+                    "md": "16px",
+                    "xs": "4px",
+                    "margin-mobile": "16px",
+                    "2xl": "48px",
+                    "xl": "32px",
+                    "container-margin": "24px"
+            },
+            "fontFamily": {
+                    "title-lg": ["Inter"],
+                    "body-md": ["Inter"],
+                    "headline-lg-mobile": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "headline-md": ["Inter"],
+                    "display-lg": ["Inter"],
+                    "body-lg": ["Inter"],
+                    "label-md": ["Inter"],
+                    "body-main": ["Inter"]
+            },
+            "fontSize": {
+                    "title-lg": ["20px", {"lineHeight": "28px", "fontWeight": "500"}],
+                    "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "headline-lg-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "600"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        
+        .glass-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+        }
+        
+        .glass-card:hover {
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transform: translateY(-1px);
+            transition: all 0.2s ease;
+        }
+
+        .text-gradient {
+            background: linear-gradient(135deg, #2563eb 0%, #16a34a 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+    </style>
+</head>
+<body class="font-body-main antialiased min-h-screen pb-[100px] pt-[80px] md:pt-[100px] overflow-x-hidden">
+<!-- TopAppBar -->
+<header class="flex justify-between items-center px-lg py-md w-full max-w-7xl mx-auto top-0 fixed z-50 bg-slate-50/80 backdrop-blur-md border-b border-slate-200 transition-all duration-300 ease-in-out">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-primary text-[28px]">account_balance_wallet</span>
+<h1 class="text-xl font-bold text-primary">FinWhiz</h1>
+</div>
+<!-- Desktop Navigation (Hidden on Mobile) -->
+<nav class="hidden md:flex items-center gap-xl absolute left-1/2 transform -translate-x-1/2">
+<a class="text-sm font-medium text-slate-500 hover:text-primary transition-colors flex items-center gap-xs" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 0;">home</span>
+                Home
+            </a>
+<a class="text-sm font-medium text-slate-500 hover:text-primary transition-colors flex items-center gap-xs" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 0;">insights</span>
+                Analytics
+            </a>
+<a class="text-sm font-bold text-primary flex items-center gap-xs" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">account_balance_wallet</span>
+                Tracker
+            </a>
+<a class="text-sm font-medium text-slate-500 hover:text-primary transition-colors flex items-center gap-xs" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 0;">savings</span>
+                Budget
+            </a>
+</nav>
+<div class="flex items-center gap-md">
+<button class="text-slate-500 hover:text-primary transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<div class="h-8 w-8 rounded-full overflow-hidden shadow-sm border border-slate-200">
+<img alt="User profile photo" class="h-full w-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDdWgLQ3ir2YjPTB-iMb4hI_9MI8ZWr32wBVEG0XCmWI_H_DYefPJVtVMuj24Z8a52oSbzA8S3TCU8pWZnZ-QEDNYa2fDKxERQ6lTA_2sLGIgXl6eo3pqyKgwSXMB6eLaI3MjNjM4Grc5i3-nf0nxP7Z4qdNtsh7SNkf-dAKqk4kcT-VBHcG9hFzcWgSatTOGKL4E0xxw5aH6LZzQ1ro8NWXULtDuMu2nabV24BXjztS56jSHDW5WdrXCLPqG6BLQuSMRX_nTkuQ1jZ"/>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="w-full max-w-7xl mx-auto px-container-margin space-y-xl">
+<!-- Header Section -->
+<section class="flex flex-col md:flex-row justify-between items-start md:items-end gap-md">
+<div>
+<h2 class="text-3xl md:text-4xl font-bold text-slate-900">Asset Tracker</h2>
+<p class="text-slate-500 mt-xs">Manage your investments, loans, and safety nets.</p>
+</div>
+<button class="bg-blue-600 text-white flex items-center gap-xs px-md py-sm rounded-lg font-semibold hover:bg-blue-700 transition-all active:scale-95 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+                Add Asset
+            </button>
+</section>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-lg">
+<!-- Stock and FD Portfolio -->
+<div class="md:col-span-8 glass-card rounded-xl p-lg flex flex-col justify-between min-h-[360px] relative overflow-hidden">
+<div class="flex justify-between items-start z-10">
+<div>
+<div class="flex items-center gap-xs text-slate-500 text-xs font-bold uppercase tracking-wider mb-xs">
+<span class="material-symbols-outlined text-[16px]">trending_up</span>
+                            Stock &amp; FD Portfolio
+                        </div>
+<div class="text-4xl font-bold text-gradient">$124,592.00</div>
+<div class="flex items-center gap-xs mt-sm bg-slate-50 w-fit px-sm py-1 rounded-full border border-slate-200">
+<span class="material-symbols-outlined text-green-600 text-[14px]">arrow_upward</span>
+<span class="font-semibold text-green-600">+$1,240.50 (1.02%)</span>
+<span class="text-slate-400 text-xs ml-1">Today</span>
+</div>
+</div>
+<div class="flex bg-slate-100 rounded-lg p-1 border border-slate-200">
+<button class="px-sm py-1 rounded-md bg-blue-600 text-white text-xs font-bold shadow-sm">1D</button>
+<button class="px-sm py-1 rounded-md text-slate-500 hover:text-slate-900 text-xs font-bold transition-colors">1W</button>
+<button class="px-sm py-1 rounded-md text-slate-500 hover:text-slate-900 text-xs font-bold transition-colors">1M</button>
+<button class="px-sm py-1 rounded-md text-slate-500 hover:text-slate-900 text-xs font-bold transition-colors">YTD</button>
+</div>
+</div>
+<!-- Abstract Graph Motif -->
+<div class="flex-grow flex items-end mt-xl z-10 relative">
+<div class="w-full h-40 flex items-end justify-between gap-1">
+<div class="w-full bg-slate-200 rounded-t-sm h-[20%] hover:bg-blue-100 transition-colors"></div>
+<div class="w-full bg-slate-200 rounded-t-sm h-[25%] hover:bg-blue-100 transition-colors"></div>
+<div class="w-full bg-slate-200 rounded-t-sm h-[22%] hover:bg-blue-100 transition-colors"></div>
+<div class="w-full bg-slate-200 rounded-t-sm h-[35%] hover:bg-blue-100 transition-colors"></div>
+<div class="w-full bg-slate-200 rounded-t-sm h-[40%] hover:bg-blue-100 transition-colors"></div>
+<div class="w-full bg-slate-200 rounded-t-sm h-[38%] hover:bg-blue-100 transition-colors"></div>
+<div class="w-full bg-slate-200 rounded-t-sm h-[50%] hover:bg-blue-100 transition-colors"></div>
+<div class="w-full bg-slate-200 rounded-t-sm h-[65%] hover:bg-blue-100 transition-colors"></div>
+<div class="w-full bg-slate-200 rounded-t-sm h-[60%] hover:bg-blue-100 transition-colors"></div>
+<div class="w-full bg-slate-200 rounded-t-sm h-[75%] hover:bg-blue-100 transition-colors"></div>
+<div class="w-full bg-blue-600 rounded-t-sm h-[90%] relative group cursor-pointer">
+<div class="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white text-xs py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                                Today: $124.5k
+                            </div>
+</div>
+</div>
+<svg class="absolute inset-0 w-full h-full pointer-events-none" preserveaspectratio="none" viewbox="0 0 100 40">
+<path class="drop-shadow-[0_2px_4px_rgba(37,99,235,0.2)]" d="M0 35 L10 32 L20 33 L30 25 L40 22 L50 24 L60 15 L70 10 L80 12 L90 5 L100 2" fill="none" stroke="url(#lineGradient)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path>
+<defs>
+<lineargradient id="lineGradient" x1="0%" x2="100%" y1="0%" y2="0%">
+<stop offset="0%" stop-color="#2563eb"></stop>
+<stop offset="100%" stop-color="#16a34a"></stop>
+</lineargradient>
+</defs>
+</svg>
+</div>
+</div>
+<!-- Side Column -->
+<div class="md:col-span-4 flex flex-col gap-lg">
+<!-- Active Loan Card -->
+<div class="glass-card rounded-xl p-lg flex-1 relative overflow-hidden">
+<div class="flex justify-between items-start mb-md">
+<div class="flex items-center gap-xs text-slate-500 text-xs font-bold uppercase tracking-wider">
+<span class="material-symbols-outlined text-[16px]">account_balance</span>
+                            Active Loan
+                        </div>
+<span class="material-symbols-outlined text-slate-400 hover:text-blue-600 transition-colors cursor-pointer">more_horiz</span>
+</div>
+<h3 class="text-3xl font-bold text-slate-900 mb-xs">$45,000.00</h3>
+<p class="text-slate-500 text-sm">Remaining Balance</p>
+<div class="mt-md space-y-sm">
+<div class="flex justify-between items-center bg-slate-50 p-sm rounded-lg border border-slate-200">
+<span class="text-slate-600 font-medium">Next EMI</span>
+<span class="font-bold text-slate-900">$1,200.00</span>
+</div>
+<div class="flex justify-between items-center bg-slate-50 p-sm rounded-lg border border-slate-200">
+<span class="text-slate-600 font-medium">Due Date</span>
+<span class="font-bold text-red-600 flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">warning</span>
+                                Oct 15
+                            </span>
+</div>
+</div>
+<!-- Progress Bar -->
+<div class="mt-md">
+<div class="flex justify-between text-xs text-slate-500 mb-1 font-medium">
+<span>Paid: 40%</span>
+<span>Total: $75k</span>
+</div>
+<div class="h-2 w-full bg-slate-200 rounded-full overflow-hidden">
+<div class="h-full bg-blue-600 w-[40%] rounded-full"></div>
+</div>
+</div>
+</div>
+<!-- Emergency Fund Card -->
+<div class="glass-card rounded-xl p-lg flex-1 relative overflow-hidden">
+<div class="flex justify-between items-start mb-md">
+<div class="flex items-center gap-xs text-slate-500 text-xs font-bold uppercase tracking-wider">
+<span class="material-symbols-outlined text-[16px]">health_and_safety</span>
+                            Emergency Fund
+                        </div>
+<div class="bg-green-50 text-green-700 text-xs font-bold px-2 py-1 rounded-full border border-green-200">
+                            Safe
+                        </div>
+</div>
+<h3 class="text-3xl font-bold text-slate-900 mb-xs">$15,000.00</h3>
+<div class="flex items-center gap-sm mt-sm mb-md">
+<div class="flex-1">
+<div class="h-3 w-full bg-slate-200 rounded-full overflow-hidden p-[1px] border border-slate-200">
+<div class="h-full bg-green-600 w-[75%] rounded-full relative"></div>
+</div>
+</div>
+<span class="text-xs font-bold text-green-600">75%</span>
+</div>
+<div class="grid grid-cols-2 gap-sm">
+<div class="bg-slate-50 p-sm rounded-lg border border-slate-200">
+<div class="text-xs text-slate-500 mb-1 font-medium">Target</div>
+<div class="font-bold text-slate-900">$20,000</div>
+</div>
+<div class="bg-slate-50 p-sm rounded-lg border border-slate-200">
+<div class="text-xs text-slate-500 mb-1 font-medium">Runway</div>
+<div class="font-bold text-slate-900">6 Months</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Section: Detailed Assets Breakdown -->
+<section class="mt-xl">
+<h3 class="text-2xl font-bold text-slate-900 mb-md">Individual Assets</h3>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+<!-- Asset Item 1 -->
+<div class="glass-card rounded-xl p-md flex items-center justify-between hover:bg-slate-50 transition-colors cursor-pointer group">
+<div class="flex items-center gap-md">
+<div class="h-12 w-12 rounded-lg bg-slate-100 flex items-center justify-center border border-slate-200 group-hover:border-blue-300 transition-colors">
+<img alt="Apple Logo Placeholder" class="h-6 w-6 object-contain opacity-80" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC1WWjBJIBsF7GPUi4K6co7bLuAE68QM6ulmrQ_M-hvB54uj5XtBd-GgIFMIjI9guCwN2EY8L6Gd1xIaTuor6YOlBJ0jGe02OFlJgq9vqkJ6PRwdL6bL2SMz4CPVTR7KFouAdQXDi6cA0M69cvBeMdNIc5GYHjX_ZEM3dDWzyfLVl_A4ry45l12x3-Cx5AciyVczOXrXasWf7h4yqXoHEWIiFOAvd0dRmbKM_UsDAP-Dx946VBpi6TF_cGB5eeqTHHIXrakp6XNAtHQ"/>
+</div>
+<div>
+<div class="font-bold text-slate-900">AAPL Stock</div>
+<div class="text-sm text-slate-500 mt-1">Tech Sector</div>
+</div>
+</div>
+<div class="text-right">
+<div class="font-bold text-slate-900">$45,230.00</div>
+<div class="text-sm text-green-600 flex items-center justify-end gap-1 mt-1 font-semibold">
+<span class="material-symbols-outlined text-[14px]">arrow_upward</span>
+                            2.4%
+                        </div>
+</div>
+</div>
+<!-- Asset Item 2 -->
+<div class="glass-card rounded-xl p-md flex items-center justify-between hover:bg-slate-50 transition-colors cursor-pointer group">
+<div class="flex items-center gap-md">
+<div class="h-12 w-12 rounded-lg bg-slate-100 flex items-center justify-center border border-slate-200 group-hover:border-blue-300 transition-colors text-blue-600">
+<span class="material-symbols-outlined">account_balance</span>
+</div>
+<div>
+<div class="font-bold text-slate-900">Chase Fixed Deposit</div>
+<div class="text-sm text-slate-500 mt-1">Matures in 120 Days</div>
+</div>
+</div>
+<div class="text-right">
+<div class="font-bold text-slate-900">$50,000.00</div>
+<div class="text-sm text-slate-500 mt-1 font-medium">
+                            5.5% APY
+                        </div>
+</div>
+</div>
+<!-- Asset Item 3 -->
+<div class="glass-card rounded-xl p-md flex items-center justify-between hover:bg-slate-50 transition-colors cursor-pointer group">
+<div class="flex items-center gap-md">
+<div class="h-12 w-12 rounded-lg bg-slate-100 flex items-center justify-center border border-slate-200 group-hover:border-blue-300 transition-colors text-amber-600">
+<span class="material-symbols-outlined">currency_bitcoin</span>
+</div>
+<div>
+<div class="font-bold text-slate-900">Crypto Portfolio</div>
+<div class="text-sm text-slate-500 mt-1">High Risk</div>
+</div>
+</div>
+<div class="text-right">
+<div class="font-bold text-slate-900">$29,362.00</div>
+<div class="text-sm text-red-600 flex items-center justify-end gap-1 mt-1 font-semibold">
+<span class="material-symbols-outlined text-[14px]">arrow_downward</span>
+                            1.2%
+                        </div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar (Mobile Only) -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-md pb-sm pt-xs bg-white/90 backdrop-blur-lg border-t border-slate-200 shadow-lg rounded-t-xl">
+<a class="flex flex-col items-center justify-center text-slate-500 px-4 py-1 hover:text-blue-600 active:scale-90 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">home</span>
+<span class="text-[10px] font-bold uppercase mt-1">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-500 px-4 py-1 hover:text-blue-600 active:scale-90 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">insights</span>
+<span class="text-[10px] font-bold uppercase mt-1">Analytics</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-500 px-4 py-1 hover:text-blue-600 active:scale-90 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-blue-600">add_circle</span>
+<span class="text-[10px] font-bold uppercase mt-1">Add</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-blue-50 text-blue-600 rounded-xl px-4 py-1 active:scale-90 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">receipt_long</span>
+<span class="text-[10px] font-bold uppercase mt-1">Tracker</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-500 px-4 py-1 hover:text-blue-600 active:scale-90 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">savings</span>
+<span class="text-[10px] font-bold uppercase mt-1">Budget</span>
+</a>
+</nav>
+</body></html>

@@ -1,314 +1,166 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
-import '../../shared/widgets/widgets.dart';
-import '../../shared/models/models.dart';
+import '../../core/providers/finance_provider.dart';
+import '../../shared/utils.dart';
 
 class BudgetScreen extends StatelessWidget {
   const BudgetScreen({super.key});
 
-  static const double _totalBudget = 6000;
-
-  double get _totalSpent => BudgetCategory.sampleData
-      .fold(0, (sum, c) => sum + c.spent);
-
-  double get _overallProgress => (_totalSpent / _totalBudget).clamp(0.0, 1.0);
-
   @override
   Widget build(BuildContext context) {
-    final categories = BudgetCategory.sampleData;
+    final provider = Provider.of<FinanceProvider>(context);
+    final currencyFormat = NumberFormat.currency(symbol: '\$', decimalDigits: 0);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            // ── App Bar ────────────────────────────────────────────────────
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+      appBar: AppBar(
+        title: const Text('Category Budget'),
+        actions: [
+          TextButton(onPressed: () => showComingSoonSnackBar(context), child: const Text('SEE ALL')),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Total Budget', style: TextStyle(color: Colors.grey)),
+                          const SizedBox(height: 8),
+                          Text('\$5,000.00', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Remaining', style: TextStyle(color: Colors.grey)),
+                          const SizedBox(height: 8),
+                          Text(
+                            '\$1,240.50',
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20, color: Theme.of(context).primaryColor),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            ListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: provider.budgets.length,
+              itemBuilder: (context, index) {
+                final budget = provider.budgets[index];
+                final isWarning = budget.percentage > 0.8;
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
                       children: [
-                        Text('Budget', style: AppTextStyles.headlineLgMobile()),
-                        const SizedBox(height: 2),
-                        Text('October 2024',
-                            style: AppTextStyles.bodyMd()),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: budget.color.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(budget.icon, color: budget.color),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(budget.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                                  Text('${(budget.percentage * 100).toInt()}% used', style: TextStyle(color: isWarning ? Colors.red : Colors.grey)),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              '${currencyFormat.format(budget.spent)} / ${currencyFormat.format(budget.total)}',
+                              style: TextStyle(fontWeight: FontWeight.bold, color: isWarning ? Colors.red : Colors.black),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        LinearProgressIndicator(
+                          value: budget.percentage,
+                          backgroundColor: Colors.grey.shade200,
+                          color: isWarning ? Colors.red : Theme.of(context).primaryColor,
+                          minHeight: 8,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
                       ],
                     ),
-                    ElevatedButton.icon(
-                      onPressed: () => _showAddBudgetSheet(context),
-                      icon: const Icon(Icons.add, size: 16),
-                      label: const Text('Add Budget'),
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 10),
-                        textStyle: const TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 24),
+            Text('AI Assistant', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).primaryColor.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(Icons.smart_toy, color: Theme.of(context).primaryColor),
                         ),
+                        const SizedBox(width: 12),
+                        const Text('Budget Insights', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'You are spending 20% more on Dining Out compared to last month. Consider cooking at home this weekend to stay under budget.',
+                      style: TextStyle(color: Colors.grey, height: 1.5),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () => showComingSoonSnackBar(context),
+                        icon: const Icon(Icons.chat_bubble_outline),
+                        label: const Text('CHAT WITH FINWHIZ AI'),
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  const SizedBox(height: 8),
-
-                  // ── Total Budget Summary Card ───────────────────────────
-                  FinancialCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('Total Budget',
-                                style: AppTextStyles.bodyMd()),
-                            StatusBadge(
-                              label:
-                                  '${(_overallProgress * 100).toStringAsFixed(0)}% used',
-                              bgColor: const Color(0xFFEFF6FF),
-                              textColor: AppColors.primaryContainer,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '\$${_totalBudget.toStringAsFixed(0)}',
-                          style: AppTextStyles.balanceDisplay(),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '\$${_totalSpent.toStringAsFixed(0)} spent · '
-                          '\$${(_totalBudget - _totalSpent).toStringAsFixed(0)} remaining',
-                          style: AppTextStyles.bodyMd(),
-                        ),
-                        const SizedBox(height: 16),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(99),
-                          child: TweenAnimationBuilder<double>(
-                            tween: Tween(begin: 0, end: _overallProgress),
-                            duration: const Duration(milliseconds: 900),
-                            curve: Curves.easeOut,
-                            builder: (_, v, __) => LinearProgressIndicator(
-                              value: v,
-                              minHeight: 10,
-                              backgroundColor: const Color(0xFFE2E8F0),
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                  AppColors.successTeal),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  SectionHeader(title: 'Budget Categories'),
-
-                  const SizedBox(height: 12),
-
-                  // ── Category Cards ─────────────────────────────────────
-                  ...categories.map(
-                    (c) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: BudgetCategoryCard(category: c),
-                    ),
-                  ),
-
-                  const SizedBox(height: 80), // FAB clearance
-                ]),
-              ),
-            ),
+            const SizedBox(height: 32),
           ],
         ),
-      ),
-
-      // ── FAB ───────────────────────────────────────────────────────────────
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _showAddTransactionSheet(context),
-        tooltip: 'Add Transaction',
-        child: const Icon(Icons.add),
-      ),
-    );
-  }
-
-  void _showAddBudgetSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => const _AddBudgetSheet(),
-    );
-  }
-
-  void _showAddTransactionSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => const _AddTransactionSheet(),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Add Budget Bottom Sheet
-// ─────────────────────────────────────────────────────────────────────────────
-class _AddBudgetSheet extends StatelessWidget {
-  const _AddBudgetSheet();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-          24, 24, 24, MediaQuery.of(context).viewInsets.bottom + 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Add Budget', style: AppTextStyles.titleLg()),
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Text('Category', style: AppTextStyles.labelMd()),
-          const SizedBox(height: 8),
-          TextFormField(
-            decoration: const InputDecoration(
-              hintText: 'e.g. Food & Drink',
-              prefixIcon: Icon(Icons.category_outlined),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text('Budget Amount (₹)', style: AppTextStyles.labelMd()),
-          const SizedBox(height: 8),
-          TextFormField(
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              hintText: '0.00',
-              prefixIcon: Icon(Icons.currency_rupee),
-            ),
-          ),
-          const SizedBox(height: 24),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Save Budget'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Add Transaction Bottom Sheet
-// ─────────────────────────────────────────────────────────────────────────────
-class _AddTransactionSheet extends StatefulWidget {
-  const _AddTransactionSheet();
-
-  @override
-  State<_AddTransactionSheet> createState() => _AddTransactionSheetState();
-}
-
-class _AddTransactionSheetState extends State<_AddTransactionSheet> {
-  String _type = 'Expense';
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-          24, 24, 24, MediaQuery.of(context).viewInsets.bottom + 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Add Transaction', style: AppTextStyles.titleLg()),
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          // Type toggle
-          Row(
-            children: ['Expense', 'Income'].map((t) {
-              final isSelected = t == _type;
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(t),
-                  selected: isSelected,
-                  onSelected: (_) => setState(() => _type = t),
-                  selectedColor: _type == 'Income'
-                      ? const Color(0xFFF0FDF4)
-                      : const Color(0xFFFFF1F2),
-                  labelStyle: AppTextStyles.labelMd(
-                    color: isSelected
-                        ? (_type == 'Income'
-                            ? AppColors.incomeGreen
-                            : AppColors.expenseRed)
-                        : AppColors.onSurfaceVariant,
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 16),
-          TextFormField(
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              hintText: '0.00',
-              prefixIcon: Icon(Icons.currency_rupee),
-              labelText: 'Amount',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            decoration: const InputDecoration(
-              hintText: 'e.g. Starbucks',
-              prefixIcon: Icon(Icons.edit_outlined),
-              labelText: 'Description',
-            ),
-          ),
-          const SizedBox(height: 24),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Add Transaction'),
-            ),
-          ),
-        ],
       ),
     );
   }
