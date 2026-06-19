@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+class CustomAppBar extends StatefulWidget implements PreferredSizeWidget {
+  final String title;
+  final bool showProfileIcon;
+  final bool centerTitle;
+  final Widget? leading;
+  final List<Widget>? actions;
+
+  const CustomAppBar({
+    super.key,
+    required this.title,
+    this.showProfileIcon = true,
+    this.centerTitle = true,
+    this.leading,
+    this.actions,
+  });
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  State<CustomAppBar> createState() => _CustomAppBarState();
+}
+
+class _CustomAppBarState extends State<CustomAppBar> {
+  bool _isHovering = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
+    return AppBar(
+      title: Text(widget.title),
+      centerTitle: widget.centerTitle,
+      leading: widget.leading,
+      actions: [
+        if (widget.actions != null) ...widget.actions!,
+        if (widget.showProfileIcon)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: MouseRegion(
+              onEnter: (_) => setState(() => _isHovering = true),
+              onExit: (_) => setState(() => _isHovering = false),
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: () => context.push('/profile'),
+                child: AnimatedScale(
+                  scale: _isHovering ? 1.05 : 1.0,
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: _isHovering
+                          ? [
+                              BoxShadow(
+                                color: theme.primaryColor.withOpacity(0.3),
+                                blurRadius: 8,
+                                spreadRadius: 2,
+                              )
+                            ]
+                          : [],
+                    ),
+                    child: CircleAvatar(
+                      radius: 18,
+                      backgroundColor: theme.primaryColor.withOpacity(0.1),
+                      child: Text(
+                        'PK',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: theme.primaryColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

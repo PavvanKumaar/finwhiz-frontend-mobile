@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/providers/theme_provider.dart';
 import '../../shared/utils.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -46,7 +49,7 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 16),
             Text('Pavvan Kumar', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 24)),
             const SizedBox(height: 4),
-            const Text('pavvan@finwhiz.app', style: TextStyle(color: Colors.grey)),
+            Text('pavvan@finwhiz.app', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () => showComingSoonSnackBar(context),
@@ -72,13 +75,26 @@ class ProfileScreen extends StatelessWidget {
             Card(
               child: Column(
                 children: [
-                  _buildListTile(context, Icons.notifications_none, 'Notifications', trailing: Switch(value: true, onChanged: (v) => showComingSoonSnackBar(context), activeColor: Theme.of(context).primaryColor)),
+                  _buildListTile(context, Icons.notifications_none, 'Notifications', trailing: Switch(value: true, onChanged: (v) => showComingSoonSnackBar(context))),
                   const Divider(height: 1),
-                  _buildListTile(context, Icons.money, 'Currency', trailing: const Row(mainAxisSize: MainAxisSize.min, children: [Text('USD \$', style: TextStyle(color: Colors.grey)), Icon(Icons.chevron_right, color: Colors.grey)])),
+                  _buildListTile(context, Icons.money, 'Currency', trailing: Row(mainAxisSize: MainAxisSize.min, children: [Text('USD \$', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)), Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurfaceVariant)])),
                   const Divider(height: 1),
-                  _buildListTile(context, Icons.language, 'Language', trailing: const Row(mainAxisSize: MainAxisSize.min, children: [Text('English', style: TextStyle(color: Colors.grey)), Icon(Icons.chevron_right, color: Colors.grey)])),
+                  _buildListTile(context, Icons.language, 'Language', trailing: Row(mainAxisSize: MainAxisSize.min, children: [Text('English', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)), Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurfaceVariant)])),
                   const Divider(height: 1),
-                  _buildListTile(context, Icons.dark_mode_outlined, 'Dark Mode', trailing: Switch(value: false, onChanged: (v) => showComingSoonSnackBar(context))),
+                  Consumer<ThemeProvider>(
+                    builder: (context, themeProvider, child) {
+                      return _buildListTile(
+                        context,
+                        Icons.dark_mode_outlined,
+                        'Dark Mode',
+                        trailing: Switch(
+                          value: themeProvider.isDarkMode,
+                          onChanged: (v) => themeProvider.toggleTheme(),
+                        ),
+                        onTapOverride: () => themeProvider.toggleTheme(),
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
@@ -90,7 +106,7 @@ class ProfileScreen extends StatelessWidget {
                 children: [
                   _buildListTile(context, Icons.password, 'Change PIN'),
                   const Divider(height: 1),
-                  _buildListTile(context, Icons.fingerprint, 'Biometric Auth', trailing: Switch(value: true, onChanged: (v) => showComingSoonSnackBar(context), activeColor: Theme.of(context).primaryColor)),
+                  _buildListTile(context, Icons.fingerprint, 'Biometric Auth', trailing: Switch(value: true, onChanged: (v) => showComingSoonSnackBar(context))),
                   const Divider(height: 1),
                   _buildListTile(context, Icons.security, 'Two-Factor Auth', trailing: Switch(value: false, onChanged: (v) => showComingSoonSnackBar(context))),
                   const Divider(height: 1),
@@ -130,7 +146,7 @@ class ProfileScreen extends StatelessWidget {
             children: [
               Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20, color: Theme.of(context).primaryColor)),
               const SizedBox(height: 4),
-              Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+              Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
             ],
           ),
         ),
@@ -138,12 +154,13 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildListTile(BuildContext context, IconData icon, String title, {Widget? trailing}) {
+  Widget _buildListTile(BuildContext context, IconData icon, String title, {Widget? trailing, VoidCallback? onTapOverride}) {
+    final isDark = Provider.of<ThemeProvider>(context, listen: false).isDarkMode;
     return ListTile(
-      leading: Icon(icon, color: Colors.grey.shade700),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
-      trailing: trailing ?? const Icon(Icons.chevron_right, color: Colors.grey),
-      onTap: () => showComingSoonSnackBar(context),
+      leading: Icon(icon, color: isDark ? Colors.grey.shade400 : Colors.grey.shade700),
+      title: Text(title, style: TextStyle(fontWeight: FontWeight.w500, color: Theme.of(context).colorScheme.onSurface)),
+      trailing: trailing ?? Icon(Icons.chevron_right, color: isDark ? Colors.grey.shade400 : Colors.grey),
+      onTap: onTapOverride ?? () => showComingSoonSnackBar(context),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/providers/finance_provider.dart';
+import '../../shared/widgets/custom_app_bar.dart';
 import '../../shared/utils.dart';
 
 class BudgetScreen extends StatelessWidget {
@@ -14,8 +15,8 @@ class BudgetScreen extends StatelessWidget {
     final currencyFormat = NumberFormat.currency(symbol: '\$', decimalDigits: 0);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Category Budget'),
+      appBar: CustomAppBar(
+        title: 'Category Budget',
         actions: [
           TextButton(onPressed: () => showComingSoonSnackBar(context), child: const Text('SEE ALL')),
         ],
@@ -34,7 +35,7 @@ class BudgetScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Total Budget', style: TextStyle(color: Colors.grey)),
+                          Text('Total Budget', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                           const SizedBox(height: 8),
                           Text('\$5,000.00', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20)),
                         ],
@@ -50,7 +51,7 @@ class BudgetScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Remaining', style: TextStyle(color: Colors.grey)),
+                          Text('Remaining', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                           const SizedBox(height: 8),
                           Text(
                             '\$1,240.50',
@@ -93,20 +94,20 @@ class BudgetScreen extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(budget.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                                  Text('${(budget.percentage * 100).toInt()}% used', style: TextStyle(color: isWarning ? Colors.red : Colors.grey)),
+                                  Text('${(budget.percentage * 100).toInt()}% used', style: TextStyle(color: isWarning ? Colors.red : Theme.of(context).colorScheme.onSurfaceVariant)),
                                 ],
                               ),
                             ),
                             Text(
                               '${currencyFormat.format(budget.spent)} / ${currencyFormat.format(budget.total)}',
-                              style: TextStyle(fontWeight: FontWeight.bold, color: isWarning ? Colors.red : Colors.black),
+                              style: TextStyle(fontWeight: FontWeight.bold, color: isWarning ? Colors.red : Theme.of(context).colorScheme.onSurface),
                             ),
                           ],
                         ),
                         const SizedBox(height: 12),
                         LinearProgressIndicator(
                           value: budget.percentage,
-                          backgroundColor: Colors.grey.shade200,
+                          backgroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.1),
                           color: isWarning ? Colors.red : Theme.of(context).primaryColor,
                           minHeight: 8,
                           borderRadius: BorderRadius.circular(4),
@@ -141,9 +142,9 @@ class BudgetScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'You are spending 20% more on Dining Out compared to last month. Consider cooking at home this weekend to stay under budget.',
-                      style: TextStyle(color: Colors.grey, height: 1.5),
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5),
                     ),
                     const SizedBox(height: 16),
                     SizedBox(

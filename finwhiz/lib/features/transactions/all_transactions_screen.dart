@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/providers/finance_provider.dart';
+import '../../shared/widgets/custom_app_bar.dart';
 
 class AllTransactionsScreen extends StatelessWidget {
   const AllTransactionsScreen({super.key});
@@ -14,8 +15,8 @@ class AllTransactionsScreen extends StatelessWidget {
     final transactions = provider.recentTransactions; // For demo, we show all
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('All Transactions'),
+      appBar: const CustomAppBar(
+        title: 'All Transactions',
       ),
       body: ListView.builder(
         padding: const EdgeInsets.all(24.0),
@@ -36,7 +37,7 @@ class AllTransactionsScreen extends StatelessWidget {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
-                  color: tx.amount > 0 ? Colors.green : Colors.black,
+                  color: tx.amount > 0 ? Colors.green : Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),

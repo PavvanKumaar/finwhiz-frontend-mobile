@@ -60,6 +60,7 @@ class _MainLayoutState extends State<MainLayout> {
         children: _screens,
       ),
       bottomNavigationBar: BottomNavigationBar(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         currentIndex: _currentIndex == 2 ? 0 : _currentIndex, // Add button doesn't stay selected
         onTap: (index) {
           if (index == 2) {
@@ -69,8 +70,8 @@ class _MainLayoutState extends State<MainLayout> {
           }
         },
         type: BottomNavigationBarType.fixed,
-        selectedItemColor: Theme.of(context).primaryColor,
-        unselectedItemColor: Colors.grey,
+        selectedItemColor: Theme.of(context).colorScheme.primary,
+        unselectedItemColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
         showUnselectedLabels: true,
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home), label: 'Home'),

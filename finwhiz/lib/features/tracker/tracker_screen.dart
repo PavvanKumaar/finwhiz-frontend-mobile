@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/providers/finance_provider.dart';
+import '../../shared/widgets/custom_app_bar.dart';
 import '../../shared/utils.dart';
 
 class TrackerScreen extends StatelessWidget {
@@ -15,8 +16,8 @@ class TrackerScreen extends StatelessWidget {
     final currencyFormat = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Asset Tracker'),
+      appBar: CustomAppBar(
+        title: 'Asset Tracker',
         actions: [
           IconButton(icon: const Icon(Icons.add), onPressed: () => showComingSoonSnackBar(context)),
         ],
@@ -32,7 +33,7 @@ class TrackerScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('STOCK & FD PORTFOLIO', style: TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.bold)),
+                    Text('STOCK & FD PORTFOLIO', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
                     Text(
                       '\$124,592.00',
@@ -56,7 +57,7 @@ class TrackerScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Text('Today', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                        Text('Today', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
                       ],
                     ),
                     const SizedBox(height: 32),
@@ -115,7 +116,7 @@ class TrackerScreen extends StatelessWidget {
                     leading: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
+                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.05),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(asset.icon, color: Theme.of(context).primaryColor),

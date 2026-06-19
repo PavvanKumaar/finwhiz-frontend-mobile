@@ -32,14 +32,7 @@ class HomeScreen extends StatelessWidget {
                       Text('Alex', style: Theme.of(context).textTheme.displayLarge?.copyWith(fontSize: 28)),
                     ],
                   ),
-                  GestureDetector(
-                    onTap: () => context.push('/profile'),
-                    child: const CircleAvatar(
-                      radius: 24,
-                      backgroundColor: Colors.white,
-                      child: Icon(Icons.person, size: 32, color: Colors.grey),
-                    ),
-                  ),
+                  _HoverProfileIcon(),
                 ],
               ),
               const SizedBox(height: 24),
@@ -54,7 +47,7 @@ class HomeScreen extends StatelessWidget {
                           children: [
                             Row(
                               children: [
-                                const Icon(Icons.account_balance_wallet, size: 16, color: Colors.grey),
+                                Icon(Icons.account_balance_wallet, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
                                 const SizedBox(width: 8),
                                 Text('Balance', style: Theme.of(context).textTheme.bodyMedium),
                               ],
@@ -81,7 +74,7 @@ class HomeScreen extends StatelessWidget {
                           children: [
                             Row(
                               children: [
-                                const Icon(Icons.shopping_cart, size: 16, color: Colors.grey),
+                                Icon(Icons.shopping_cart, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
                                 const SizedBox(width: 8),
                                 Text('Spent', style: Theme.of(context).textTheme.bodyMedium),
                               ],
@@ -92,7 +85,7 @@ class HomeScreen extends StatelessWidget {
                               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22),
                             ),
                             const SizedBox(height: 12),
-                            const Text('On track with budget', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                            Text('On track with budget', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
                           ],
                         ),
                       ),
@@ -101,29 +94,7 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  ElevatedButton.icon(
-                    onPressed: () => showComingSoonSnackBar(context),
-                    icon: const Icon(Icons.send),
-                    label: const Text('Send'),
-                    style: ElevatedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => showComingSoonSnackBar(context),
-                    icon: const Icon(Icons.download),
-                    label: const Text('Request'),
-                    style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
-                  ),
-                  IconButton(
-                    onPressed: () => showComingSoonSnackBar(context),
-                    icon: const Icon(Icons.more_horiz),
-                    style: IconButton.styleFrom(backgroundColor: Colors.grey.shade200),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
+
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
@@ -137,7 +108,7 @@ class HomeScreen extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                             decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
+                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.05),
                               borderRadius: BorderRadius.circular(16),
                             ),
                             child: const Text('This Month', style: TextStyle(fontSize: 12)),
@@ -161,7 +132,7 @@ class HomeScreen extends StatelessWidget {
                                     const titles = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
                                     return Padding(
                                       padding: const EdgeInsets.only(top: 8.0),
-                                      child: Text(titles[value.toInt()], style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                                      child: Text(titles[value.toInt()], style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
                                     );
                                   },
                                 ),
@@ -175,16 +146,16 @@ class HomeScreen extends StatelessWidget {
                               show: true,
                               drawVerticalLine: false,
                               horizontalInterval: 50,
-                              getDrawingHorizontalLine: (value) => FlLine(color: Colors.grey.shade200, strokeWidth: 1),
+                              getDrawingHorizontalLine: (value) => FlLine(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.1), strokeWidth: 1),
                             ),
                             barGroups: [
-                              BarChartGroupData(x: 0, barRods: [BarChartRodData(toY: 30, color: Colors.grey.shade300, width: 16, borderRadius: BorderRadius.circular(4))]),
-                              BarChartGroupData(x: 1, barRods: [BarChartRodData(toY: 50, color: Colors.grey.shade300, width: 16, borderRadius: BorderRadius.circular(4))]),
-                              BarChartGroupData(x: 2, barRods: [BarChartRodData(toY: 90, color: Theme.of(context).primaryColor, width: 16, borderRadius: BorderRadius.circular(4))]),
-                              BarChartGroupData(x: 3, barRods: [BarChartRodData(toY: 40, color: Colors.grey.shade300, width: 16, borderRadius: BorderRadius.circular(4))]),
-                              BarChartGroupData(x: 4, barRods: [BarChartRodData(toY: 70, color: Colors.grey.shade300, width: 16, borderRadius: BorderRadius.circular(4))]),
-                              BarChartGroupData(x: 5, barRods: [BarChartRodData(toY: 45, color: Colors.grey.shade300, width: 16, borderRadius: BorderRadius.circular(4))]),
-                              BarChartGroupData(x: 6, barRods: [BarChartRodData(toY: 20, color: Colors.grey.shade300, width: 16, borderRadius: BorderRadius.circular(4))]),
+                              BarChartGroupData(x: 0, barRods: [BarChartRodData(toY: 30, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2), width: 16, borderRadius: BorderRadius.circular(4))]),
+                              BarChartGroupData(x: 1, barRods: [BarChartRodData(toY: 50, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2), width: 16, borderRadius: BorderRadius.circular(4))]),
+                              BarChartGroupData(x: 2, barRods: [BarChartRodData(toY: 85, color: Theme.of(context).primaryColor, width: 16, borderRadius: BorderRadius.circular(4))]),
+                              BarChartGroupData(x: 3, barRods: [BarChartRodData(toY: 40, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2), width: 16, borderRadius: BorderRadius.circular(4))]),
+                              BarChartGroupData(x: 4, barRods: [BarChartRodData(toY: 70, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2), width: 16, borderRadius: BorderRadius.circular(4))]),
+                              BarChartGroupData(x: 5, barRods: [BarChartRodData(toY: 45, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2), width: 16, borderRadius: BorderRadius.circular(4))]),
+                              BarChartGroupData(x: 6, barRods: [BarChartRodData(toY: 20, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2), width: 16, borderRadius: BorderRadius.circular(4))]),
                             ],
                           ),
                         ),
@@ -230,6 +201,52 @@ class HomeScreen extends StatelessWidget {
                 },
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HoverProfileIcon extends StatefulWidget {
+  @override
+  State<_HoverProfileIcon> createState() => _HoverProfileIconState();
+}
+
+class _HoverProfileIconState extends State<_HoverProfileIcon> {
+  bool _isHovering = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovering = true),
+      onExit: (_) => setState(() => _isHovering = false),
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: () => context.push('/profile'),
+        child: AnimatedScale(
+          scale: _isHovering ? 1.05 : 1.0,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          child: Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: _isHovering
+                  ? [
+                      BoxShadow(
+                        color: theme.primaryColor.withOpacity(0.3),
+                        blurRadius: 12,
+                        spreadRadius: 2,
+                      )
+                    ]
+                  : [],
+            ),
+            child: CircleAvatar(
+              radius: 24,
+              backgroundColor: theme.cardTheme.color ?? Colors.white,
+              child: Icon(Icons.person, size: 32, color: theme.colorScheme.onSurfaceVariant),
+            ),
           ),
         ),
       ),
