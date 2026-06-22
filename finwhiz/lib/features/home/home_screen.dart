@@ -5,7 +5,18 @@ import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/providers/finance_provider.dart';
-import '../../shared/utils.dart';
+
+// FinWhiz design tokens (matches Google Stitch design)
+class _FinWhizColors {
+  static const Color primaryBlue = Color(0xFF2563EB);
+  static const Color background = Color(0xFFFAF8FF);
+  static const Color surface = Colors.white;
+  static const Color border = Color(0xFFC3C6D7);
+  static const Color success = Color(0xFF14B8A6);
+  static const Color error = Color(0xFFBA1A1A);
+  static const Color textPrimary = Color(0xFF191B24);
+  static const Color textSecondary = Color(0xFF434655);
+}
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -15,192 +26,530 @@ class HomeScreen extends StatelessWidget {
     final provider = Provider.of<FinanceProvider>(context);
     final currencyFormat = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
 
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Good Morning,', style: Theme.of(context).textTheme.bodyMedium),
-                      Text('Alex', style: Theme.of(context).textTheme.displayLarge?.copyWith(fontSize: 28)),
-                    ],
-                  ),
-                  _HoverProfileIcon(),
-                ],
-              ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  Expanded(
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(Icons.account_balance_wallet, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                                const SizedBox(width: 8),
-                                Text('Balance', style: Theme.of(context).textTheme.bodyMedium),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              currencyFormat.format(provider.balance),
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22),
-                            ),
-                            const SizedBox(height: 12),
-                            const Text('+2.4% this month', style: TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.bold)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(Icons.shopping_cart, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                                const SizedBox(width: 8),
-                                Text('Spent', style: Theme.of(context).textTheme.bodyMedium),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              currencyFormat.format(provider.spentThisMonth),
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22),
-                            ),
-                            const SizedBox(height: 12),
-                            Text('On track with budget', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
+    // Derive income/expenses from existing provider data only —
+    // no new fields are added to FinanceProvider.
+    final double income = provider.recentTransactions
+        .where((tx) => tx.amount > 0)
+        .fold(0.0, (sum, tx) => sum + tx.amount);
+    final double expenses = provider.spentThisMonth;
 
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Activity', style: Theme.of(context).textTheme.titleLarge),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.05),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: const Text('This Month', style: TextStyle(fontSize: 12)),
-                          ),
-                        ],
+    return Scaffold(
+      backgroundColor: _FinWhizColors.background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _TopAppBar(
+              onProfileTap: () => context.push('/profile'),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Greeting
+                    const Text(
+                      'Good Morning,',
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 20 / 14,
+                        color: _FinWhizColors.textSecondary,
                       ),
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        height: 150,
-                        child: BarChart(
-                          BarChartData(
-                            alignment: BarChartAlignment.spaceAround,
-                            maxY: 100,
-                            barTouchData: BarTouchData(enabled: false),
-                            titlesData: FlTitlesData(
-                              show: true,
-                              bottomTitles: AxisTitles(
-                                sideTitles: SideTitles(
-                                  showTitles: true,
-                                  getTitlesWidget: (value, meta) {
-                                    const titles = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-                                    return Padding(
-                                      padding: const EdgeInsets.only(top: 8.0),
-                                      child: Text(titles[value.toInt()], style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
-                                    );
-                                  },
-                                ),
-                              ),
-                              leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                              topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                              rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                            ),
-                            borderData: FlBorderData(show: false),
-                            gridData: FlGridData(
-                              show: true,
-                              drawVerticalLine: false,
-                              horizontalInterval: 50,
-                              getDrawingHorizontalLine: (value) => FlLine(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.1), strokeWidth: 1),
-                            ),
-                            barGroups: [
-                              BarChartGroupData(x: 0, barRods: [BarChartRodData(toY: 30, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2), width: 16, borderRadius: BorderRadius.circular(4))]),
-                              BarChartGroupData(x: 1, barRods: [BarChartRodData(toY: 50, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2), width: 16, borderRadius: BorderRadius.circular(4))]),
-                              BarChartGroupData(x: 2, barRods: [BarChartRodData(toY: 85, color: Theme.of(context).primaryColor, width: 16, borderRadius: BorderRadius.circular(4))]),
-                              BarChartGroupData(x: 3, barRods: [BarChartRodData(toY: 40, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2), width: 16, borderRadius: BorderRadius.circular(4))]),
-                              BarChartGroupData(x: 4, barRods: [BarChartRodData(toY: 70, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2), width: 16, borderRadius: BorderRadius.circular(4))]),
-                              BarChartGroupData(x: 5, barRods: [BarChartRodData(toY: 45, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2), width: 16, borderRadius: BorderRadius.circular(4))]),
-                              BarChartGroupData(x: 6, barRods: [BarChartRodData(toY: 20, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2), width: 16, borderRadius: BorderRadius.circular(4))]),
-                            ],
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Dhakshi',
+                      style: TextStyle(
+                        fontSize: 20,
+                        height: 28 / 20,
+                        fontWeight: FontWeight.w600,
+                        color: _FinWhizColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Balance Card
+                    _BalanceCard(
+                      balance: provider.balance,
+                      currencyFormat: currencyFormat,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Income / Expenses
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _SummaryCard(
+                            icon: Icons.arrow_downward,
+                            iconBackground: _FinWhizColors.success.withValues(alpha: 0.15),
+                            iconColor: _FinWhizColors.success,
+                            label: 'Income',
+                            value: currencyFormat.format(income),
+                            valueColor: const Color(0xFF006F64),
                           ),
                         ),
-                      ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _SummaryCard(
+                            icon: Icons.arrow_upward,
+                            iconBackground: _FinWhizColors.error.withValues(alpha: 0.12),
+                            iconColor: _FinWhizColors.error,
+                            label: 'Expenses',
+                            value: currencyFormat.format(expenses),
+                            valueColor: _FinWhizColors.error,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Spending Overview
+                    const _SpendingOverviewCard(),
+                    const SizedBox(height: 24),
+
+                    // Recent Transactions
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Recent Transactions',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w500,
+                            color: _FinWhizColors.textPrimary,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () => context.push('/transactions'),
+                          child: const Text(
+                            'See All',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: _FinWhizColors.primaryBlue,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: provider.recentTransactions.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 12),
+                      itemBuilder: (context, index) {
+                        final tx = provider.recentTransactions[index];
+                        return _TransactionTile(
+                          tx: tx,
+                          currencyFormat: currencyFormat,
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TopAppBar extends StatelessWidget {
+  final VoidCallback onProfileTap;
+
+  const _TopAppBar({required this.onProfileTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 64,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: const BoxDecoration(
+        color: _FinWhizColors.surface,
+        border: Border(
+          bottom: BorderSide(color: _FinWhizColors.border, width: 1),
+        ),
+      ),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: onProfileTap,
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFFE7E7F4),
+                border: Border.all(color: _FinWhizColors.border, width: 1),
+              ),
+              child: const Icon(
+                Icons.account_circle,
+                color: _FinWhizColors.primaryBlue,
+                size: 32,
+              ),
+            ),
+          ),
+          const Expanded(
+            child: Center(
+              child: Text(
+                'FinWhiz',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: _FinWhizColors.primaryBlue,
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(
+              Icons.notifications_outlined,
+              color: _FinWhizColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BalanceCard extends StatelessWidget {
+  final double balance;
+  final NumberFormat currencyFormat;
+
+  const _BalanceCard({required this.balance, required this.currencyFormat});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: _FinWhizColors.primaryBlue,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: _FinWhizColors.primaryBlue.withValues(alpha: 0.25),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      // Clip the full card bounds FIRST, so the glow circle is softened
+      // into the rounded corner instead of showing as a hard-edged box,
+      // and padding is applied to the inner content only (not the clip
+      // region) so the corner radius never overlaps the text.
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // Decorative glow
+            Positioned(
+              top: -40,
+              right: -40,
+              child: Container(
+                width: 160,
+                height: 160,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      Colors.white.withValues(alpha: 0.16),
+                      Colors.white.withValues(alpha: 0.0),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            ),
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Recent Transactions', style: Theme.of(context).textTheme.titleLarge),
-                  TextButton(onPressed: () => context.push('/transactions'), child: const Text('View All')),
-                ],
-              ),
-              const SizedBox(height: 8),
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: provider.recentTransactions.length,
-                itemBuilder: (context, index) {
-                  final tx = provider.recentTransactions[index];
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: tx.color,
-                        child: Icon(tx.icon, color: Colors.black54),
-                      ),
-                      title: Text(tx.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text(DateFormat('MMM dd, hh:mm a').format(tx.date)),
-                      trailing: Text(
-                        '${tx.amount > 0 ? '+' : ''}${currencyFormat.format(tx.amount)}',
-                        style: TextStyle(
+                  Text(
+                    'TOTAL BALANCE',
+                    style: TextStyle(
+                      fontSize: 11,
+                      letterSpacing: 1.5,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white.withValues(alpha: 0.8),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        currencyFormat.format(balance),
+                        style: const TextStyle(
+                          fontSize: 32,
                           fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                          color: tx.amount > 0 ? Colors.green : Colors.black,
+                          letterSpacing: -0.5,
+                          color: Colors.white,
+                          height: 1.1,
                         ),
                       ),
+                      const SizedBox(width: 8),
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.trending_up, size: 14, color: Colors.white),
+                            SizedBox(width: 2),
+                            Text(
+                              '+2.4%',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.white,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  final IconData icon;
+  final Color iconBackground;
+  final Color iconColor;
+  final String label;
+  final String value;
+  final Color valueColor;
+
+  const _SummaryCard({
+    required this.icon,
+    required this.iconBackground,
+    required this.iconColor,
+    required this.label,
+    required this.value,
+    required this.valueColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _FinWhizColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _FinWhizColors.border, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: iconBackground,
+            ),
+            child: Icon(icon, size: 20, color: iconColor),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    letterSpacing: 0.5,
+                    color: _FinWhizColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                    color: valueColor,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SpendingOverviewCard extends StatefulWidget {
+  const _SpendingOverviewCard();
+
+  @override
+  State<_SpendingOverviewCard> createState() => _SpendingOverviewCardState();
+}
+
+class _SpendingOverviewCardState extends State<_SpendingOverviewCard> {
+  bool _isMonthly = true;
+
+  // Bar heights mirror the Stitch design proportions (0-1 of maxY).
+  static const List<double> _monthlyHeights = [0.40, 0.65, 0.50, 0.80, 0.60, 0.95];
+  static const List<double> _weeklyHeights = [0.55, 0.35, 0.70, 0.45, 0.85, 0.60];
+
+  @override
+  Widget build(BuildContext context) {
+    final heights = _isMonthly ? _monthlyHeights : _weeklyHeights;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: _FinWhizColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _FinWhizColors.border, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Spending Overview',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w500,
+                  color: _FinWhizColors.textPrimary,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3F2FF),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  children: [
+                    _SegmentButton(
+                      label: 'Monthly',
+                      selected: _isMonthly,
+                      onTap: () => setState(() => _isMonthly = true),
                     ),
-                  );
-                },
+                    _SegmentButton(
+                      label: 'Weekly',
+                      selected: !_isMonthly,
+                      onTap: () => setState(() => _isMonthly = false),
+                    ),
+                  ],
+                ),
               ),
             ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 128,
+            child: BarChart(
+              BarChartData(
+                alignment: BarChartAlignment.spaceAround,
+                maxY: 100,
+                minY: 0,
+                barTouchData: BarTouchData(enabled: false),
+                titlesData: const FlTitlesData(show: false),
+                borderData: FlBorderData(show: false),
+                gridData: const FlGridData(show: false),
+                barGroups: List.generate(heights.length, (i) {
+                  final isLast = i == heights.length - 1;
+                  return BarChartGroupData(
+                    x: i,
+                    barRods: [
+                      BarChartRodData(
+                        toY: heights[i] * 100,
+                        width: 28,
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+                        color: isLast
+                            ? _FinWhizColors.primaryBlue
+                            : _FinWhizColors.primaryBlue.withValues(alpha: 0.3 + (heights[i] * 0.4)),
+                      ),
+                    ],
+                  );
+                }),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SegmentButton extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _SegmentButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? _FinWhizColors.primaryBlue : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: selected
+              ? [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 4,
+              offset: const Offset(0, 1),
+            ),
+          ]
+              : null,
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            letterSpacing: 0.5,
+            fontWeight: FontWeight.w500,
+            color: selected ? Colors.white : _FinWhizColors.textSecondary,
           ),
         ),
       ),
@@ -208,47 +557,75 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _HoverProfileIcon extends StatefulWidget {
-  @override
-  State<_HoverProfileIcon> createState() => _HoverProfileIconState();
-}
+class _TransactionTile extends StatelessWidget {
+  final dynamic tx;
+  final NumberFormat currencyFormat;
 
-class _HoverProfileIconState extends State<_HoverProfileIcon> {
-  bool _isHovering = false;
+  const _TransactionTile({required this.tx, required this.currencyFormat});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return MouseRegion(
-      onEnter: (_) => setState(() => _isHovering = true),
-      onExit: (_) => setState(() => _isHovering = false),
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: () => context.push('/profile'),
-        child: AnimatedScale(
-          scale: _isHovering ? 1.05 : 1.0,
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          child: Container(
+    final bool isPositive = tx.amount > 0;
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _FinWhizColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _FinWhizColors.border, width: 1),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              boxShadow: _isHovering
-                  ? [
-                      BoxShadow(
-                        color: theme.primaryColor.withOpacity(0.3),
-                        blurRadius: 12,
-                        spreadRadius: 2,
-                      )
-                    ]
-                  : [],
+              color: isPositive
+                  ? _FinWhizColors.success.withValues(alpha: 0.15)
+                  : const Color(0xFFE7E7F4),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: CircleAvatar(
-              radius: 24,
-              backgroundColor: theme.cardTheme.color ?? Colors.white,
-              child: Icon(Icons.person, size: 32, color: theme.colorScheme.onSurfaceVariant),
+            child: Icon(
+              tx.icon,
+              color: isPositive ? _FinWhizColors.success : _FinWhizColors.primaryBlue,
+              size: 22,
             ),
           ),
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tx.title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: _FinWhizColors.textPrimary,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  DateFormat('MMM dd').format(tx.date),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: _FinWhizColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '${isPositive ? '+' : ''}${currencyFormat.format(tx.amount)}',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: isPositive ? const Color(0xFF006F64) : _FinWhizColors.textPrimary,
+            ),
+          ),
+        ],
       ),
     );
   }
