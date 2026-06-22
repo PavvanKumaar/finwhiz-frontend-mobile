@@ -1,12 +1,10 @@
-<!DOCTYPE html>
-
-<html class="light" lang="en" style=""><head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<!DOCTYPE html><html class="light" lang="en" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
 <title>FinWhiz - Budget Analysis</title>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
 <script id="tailwind-config">
   tailwind.config = {
     darkMode: "class",
@@ -195,9 +193,9 @@
         }
     </style>
 </head>
-<body class="antialiased pb-28">
+<body class="antialiased pb-28" style="font-family: Inter, sans-serif;">
 <!-- TopAppBar -->
-<header class="flex justify-between items-center px-4 py-3 w-full max-w-7xl mx-auto fixed top-0 z-50 bg-white border-b border-outline-variant shadow-sm"><div class="flex items-center gap-2 cursor-pointer"><img alt="FinWhiz Logo" class="w-8 h-8 object-contain" src="https://lh3.googleusercontent.com/aida/AP1WRLt_zi4hvZouePsTxPbKSlvnwLcrHnSUTDVevKlS7-73S9NHw-8qkWrwONs0-ZcnewtGJXrsinw33DF2Ngol38RBcghtspeURCY1kSCmhyAVjkzAvThA2yK9wLXKojQCpBw8p9vNMG7tBk604Zx_QQou6SmHxBj7gR40-B16o2oFDJuz7g6jrcguDvbLvGhpslL5Fbym4T1_GhJ1bJ_Oc1tBGwsXJCHsQ_kYe2AHQ-yjXb7Y2h3b1TVLSyIr"/><span class="font-bold text-title-lg tracking-tight text-on-surface">FinWhiz</span></div><div class="flex-1 max-w-md mx-4 hidden md:block"><div class="flex items-center bg-surface-container-low rounded-full px-4 py-2 border border-outline-variant focus-within:border-primary transition-colors"><span class="material-symbols-outlined text-[20px] text-on-surface-variant mr-2">search</span><input class="bg-transparent border-none focus:ring-0 text-body-md w-full" placeholder="Search transactions..." type="text"/></div></div><div class="flex items-center gap-3"><button aria-label="Search" class="md:hidden p-2 rounded-full hover:bg-surface-container-low transition-colors text-on-surface-variant"><span class="material-symbols-outlined text-[24px]">search</span></button><button aria-label="Notifications" class="relative p-2 rounded-full hover:bg-surface-container transition-colors text-on-surface-variant active:scale-95"><span class="material-symbols-outlined text-[24px]">notifications</span><span class="absolute top-2 right-2 w-2 h-2 bg-error rounded-full border-2 border-white"></span></button><button aria-label="User Profile" class="ml-1 w-8 h-8 rounded-full overflow-hidden border border-outline-variant ring-2 ring-transparent active:ring-primary-fixed transition-all"><img alt="User Profile" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDaNq7PCiPKuqyvBnh-eBocqiZvBIIuuH5DuNqdTu97K3a25guREXHcPOHjDwSBS2NIp4vetkcPci6BK1pBkW2XoATRQR_PyS6XARIHsQD1oqr2F9m2uDnpdK8O2Vl_z5cKydIFj841u3jgD8xbd5F2-Ht1gzjKL0rg-43G3Z2sZXj1VQvpuNk4Nem4SDQG3p_eLckzcQ5LJdQ3onkBQZu4pP6oXwF-SJwXpyQNr0WIQSyzrmRcP1nq-DRrEHCnbKoucxKjNs7tm2uB"/></button></div></header>
+<header class="flex justify-between items-center px-4 py-3 w-full max-w-7xl mx-auto fixed top-0 z-50 bg-white border-b border-outline-variant shadow-sm"><div class="flex items-center gap-2 cursor-pointer"><div class="w-8 h-8 flex items-center justify-center"><br></div><span class="font-bold text-title-lg tracking-tight text-on-surface">FinWhiz</span></div><div class="flex-1 max-w-md mx-4 hidden md:block"><div class="flex items-center bg-surface-container-low rounded-full px-4 py-2 border border-outline-variant focus-within:border-primary transition-colors"><span class="material-symbols-outlined text-[20px] text-on-surface-variant mr-2">search</span><input class="bg-transparent border-none focus:ring-0 text-body-md w-full" placeholder="Search transactions..." type="text"></div></div><div class="flex items-center gap-3"><button aria-label="Search" class="md:hidden p-2 rounded-full hover:bg-surface-container-low transition-colors text-on-surface-variant"><span class="material-symbols-outlined text-[24px]">search</span></button><button aria-label="Notifications" class="relative p-2 rounded-full hover:bg-surface-container transition-colors text-on-surface-variant active:scale-95"><span class="material-symbols-outlined text-[24px]">notifications</span><span class="absolute top-2 right-2 w-2 h-2 bg-error rounded-full border-2 border-white"></span></button><button aria-label="User Profile" class="ml-1 w-8 h-8 rounded-full overflow-hidden border border-outline-variant ring-2 ring-transparent active:ring-primary-fixed transition-all"><img alt="User Profile" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDaNq7PCiPKuqyvBnh-eBocqiZvBIIuuH5DuNqdTu97K3a25guREXHcPOHjDwSBS2NIp4vetkcPci6BK1pBkW2XoATRQR_PyS6XARIHsQD1oqr2F9m2uDnpdK8O2Vl_z5cKydIFj841u3jgD8xbd5F2-Ht1gzjKL0rg-43G3Z2sZXj1VQvpuNk4Nem4SDQG3p_eLckzcQ5LJdQ3onkBQZu4pP6oXwF-SJwXpyQNr0WIQSyzrmRcP1nq-DRrEHCnbKoucxKjNs7tm2uB"></button></div></header>
 <main class="pt-20 px-md flex flex-col gap-md max-w-2xl mx-auto">
 <!-- High Density Header -->
 <section class="grid grid-cols-2 gap-sm">
@@ -206,81 +204,52 @@
 <div class="utility-card rounded-xl p-md bg-white"><div class="flex items-center gap-xs text-on-surface-variant mb-xs"><span class="material-symbols-outlined text-[18px]">payments</span><span class="text-label-md font-bold uppercase tracking-wider">Remaining</span></div><p class="text-title-lg font-bold text-secondary">$1,240.50</p><div class="flex items-center gap-1 mt-2"><div class="w-1.5 h-1.5 rounded-full bg-secondary"></div><p class="text-[10px] text-secondary font-semibold">12 Days Left</p></div></div>
 </section>
 <!-- Functional AI Insights (Data-Driven) -->
-<section class="utility-card rounded-xl p-md"><div class="flex justify-between items-center mb-md"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-primary">analytics</span><h3 class="text-body-lg font-bold text-on-surface">Budget Health Score</h3></div><span class="text-title-lg font-bold text-secondary">84<span class="text-on-surface-variant text-label-md">/100</span></span></div><div class="flex gap-2 h-20 items-end mb-md"><div class="flex-1 bg-surface-container-highest rounded-t-sm h-[40%]"></div><div class="flex-1 bg-surface-container-highest rounded-t-sm h-[55%]"></div><div class="flex-1 bg-surface-container-highest rounded-t-sm h-[30%]"></div><div class="flex-1 bg-primary rounded-t-sm h-[85%]"></div><div class="flex-1 bg-surface-container-highest rounded-t-sm h-[45%]"></div><div class="flex-1 bg-surface-container-highest rounded-t-sm h-[60%]"></div><div class="flex-1 bg-surface-container-highest rounded-t-sm h-[35%]"></div></div><div class="bg-error-container/5 border border-error/20 p-sm rounded-lg flex gap-sm items-start"><span class="material-symbols-outlined text-[18px] text-error">warning</span><p class="text-[11px] text-on-surface-variant leading-tight"><span class="font-bold text-on-surface">Predictive Insight:</span> Dining Out is projected to exceed limit by <span class="text-error font-bold">$45.00</span> by month-end.</p></div></section>
+<section class="utility-card rounded-xl p-md"><div class="flex justify-between items-center mb-md"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-primary">analytics</span><h3 class="text-body-lg font-bold text-on-surface">Budget Health</h3></div><span class="text-title-lg font-bold text-secondary">84<span class="text-on-surface-variant text-label-md">/100</span></span></div><div class="flex gap-2 h-20 items-end mb-md"><div class="flex-1 bg-surface-container-highest rounded-t-sm h-[40%]"></div><div class="flex-1 bg-surface-container-highest rounded-t-sm h-[55%]"></div><div class="flex-1 bg-surface-container-highest rounded-t-sm h-[30%]"></div><div class="flex-1 bg-primary rounded-t-sm h-[85%]"></div><div class="flex-1 bg-surface-container-highest rounded-t-sm h-[45%]"></div><div class="flex-1 bg-surface-container-highest rounded-t-sm h-[60%]"></div><div class="flex-1 bg-surface-container-highest rounded-t-sm h-[35%]"></div></div><div class="flex justify-start mb-md"><button class="flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-surface-container transition-colors text-primary bg-surface-container-high border border-outline-variant cursor-pointer"><span class="material-symbols-outlined text-[16px]">auto_awesome</span><span class="text-[10px] font-bold uppercase tracking-wider">Insights</span></button></div><div class="bg-error-container/5 border border-error/20 p-sm rounded-lg flex gap-sm items-start"><span class="material-symbols-outlined text-[18px] text-error">warning</span><p class="text-[11px] text-on-surface-variant leading-tight"><span class="font-bold text-on-surface">Predictive Insight:</span> Dining Out is projected to exceed limit by <span class="text-error font-bold">$45.00</span> by month-end.</p></div></section>
 <!-- High Density Category List -->
 <section class="flex flex-col gap-sm">
 <div class="flex justify-between items-center px-1">
 <h3 class="text-body-lg font-bold text-on-surface">Allocations</h3>
 <button class="text-label-md font-bold text-primary uppercase tracking-wider">Configure</button>
 </div>
-<div class="flex flex-col gap-2">
-<!-- Food -->
-<div class="utility-card p-3 rounded-xl flex flex-col gap-2">
-<div class="flex justify-between items-center">
-<div class="flex items-center gap-2">
-<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary border border-outline-variant">
-<span class="material-symbols-outlined text-[18px]">restaurant</span>
-</div>
-<span class="text-body-md font-bold text-on-surface">Food &amp; Dining</span>
-</div>
-<div class="text-right">
-<span class="text-body-md font-bold text-on-surface">$600.00</span>
-<span class="text-on-surface-variant text-[12px]"> / $800</span>
-</div>
-</div>
-<div class="relative h-2 w-full bg-surface-container rounded-full overflow-hidden">
-<div class="absolute h-full bg-primary rounded-full transition-all duration-500" style="width: 75%;"></div>
-</div>
-<div class="flex justify-between">
-<span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-tighter">75% Consumed</span>
-<span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-tighter">$200.00 Left</span>
-</div>
+<div class="flex flex-col gap-2"><!-- Food & Dining -->
+<div class="flex flex-col gap-1">
+  <div class="flex justify-between items-baseline mb-1">
+    <span class="text-label-md font-bold text-on-surface truncate mr-2">Food &amp; Dining</span>
+    <div class="flex items-baseline gap-1 shrink-0">
+      <span class="text-label-md font-bold text-on-surface">$600.00</span>
+      <span class="text-on-surface-variant text-[10px]">/ $800</span>
+    </div>
+  </div>
+  <div class="relative h-2 w-full bg-surface-container rounded-full overflow-hidden">
+    <div class="absolute h-full bg-primary rounded-full transition-all duration-500" style="width: 75%;"></div>
+  </div>
 </div>
 <!-- Groceries -->
-<div class="utility-card p-3 rounded-xl flex flex-col gap-2">
-<div class="flex justify-between items-center">
-<div class="flex items-center gap-2">
-<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-secondary border border-outline-variant">
-<span class="material-symbols-outlined text-[18px]">shopping_cart</span>
+<div class="flex flex-col gap-1 mt-2">
+  <div class="flex justify-between items-baseline mb-1">
+    <span class="text-label-md font-bold text-on-surface truncate mr-2">Groceries</span>
+    <div class="flex items-baseline gap-1 shrink-0">
+      <span class="text-label-md font-bold text-on-surface">$200.00</span>
+      <span class="text-on-surface-variant text-[10px]">/ $500</span>
+    </div>
+  </div>
+  <div class="relative h-2 w-full bg-surface-container rounded-full overflow-hidden">
+    <div class="absolute h-full bg-secondary rounded-full transition-all duration-500" style="width: 40%;"></div>
+  </div>
 </div>
-<span class="text-body-md font-bold text-on-surface">Groceries</span>
-</div>
-<div class="text-right">
-<span class="text-body-md font-bold text-on-surface">$200.00</span>
-<span class="text-on-surface-variant text-[12px]"> / $500</span>
-</div>
-</div>
-<div class="relative h-2 w-full bg-surface-container rounded-full overflow-hidden">
-<div class="absolute h-full bg-secondary rounded-full transition-all duration-500" style="width: 40%;"></div>
-</div>
-<div class="flex justify-between">
-<span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-tighter">40% Consumed</span>
-<span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-tighter">$300.00 Left</span>
-</div>
-</div>
-<!-- Entertainment - Critical State -->
-<div class="utility-card p-3 rounded-xl flex flex-col gap-2 border-error/20 bg-error-container/5">
-<div class="flex justify-between items-center">
-<div class="flex items-center gap-2">
-<div class="w-8 h-8 rounded-lg bg-error-container flex items-center justify-center text-error border border-error/20">
-<span class="material-symbols-outlined text-[18px]">movie</span>
-</div>
-<span class="text-body-md font-bold text-on-surface">Entertainment</span>
-</div>
-<div class="text-right">
-<span class="text-body-md font-bold text-error">$285.00</span>
-<span class="text-on-surface-variant text-[12px]"> / $300</span>
-</div>
-</div>
-<div class="relative h-2 w-full bg-surface-container rounded-full overflow-hidden">
-<div class="absolute h-full bg-error rounded-full transition-all duration-500" style="width: 95%;"></div>
-</div>
-<div class="flex justify-between">
-<span class="text-[10px] font-bold text-error uppercase tracking-tighter">95% consumed - CRITICAL</span>
-<span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-tighter">$15.00 Left</span>
-</div>
-</div>
-</div>
+<!-- Entertainment -->
+<div class="flex flex-col gap-1 mt-2">
+  <div class="flex justify-between items-baseline mb-1">
+    <span class="text-label-md font-bold text-on-surface truncate mr-2">Entertainment</span>
+    <div class="flex items-baseline gap-1 shrink-0">
+      <span class="text-label-md font-bold text-error">$285.00</span>
+      <span class="text-on-surface-variant text-[10px]">/ $300</span>
+    </div>
+  </div>
+  <div class="relative h-2 w-full bg-surface-container rounded-full overflow-hidden">
+    <div class="absolute h-full bg-error rounded-full transition-all duration-500" style="width: 95%;"></div>
+  </div>
+</div></div>
 </section>
 </main>
 <!-- BottomNavBar -->
@@ -315,4 +284,8 @@
 <span class="text-[10px] font-bold uppercase tracking-tighter">Budget</span>
 </a>
 </nav>
+
+
+
+
 </body></html>

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/providers/finance_provider.dart';
 import '../../shared/widgets/custom_app_bar.dart';
 import '../../shared/utils.dart';
+import '../../shared/widgets/hover_scale_wrapper.dart';
 
 class TrackerScreen extends StatelessWidget {
   const TrackerScreen({super.key});
@@ -27,8 +28,9 @@ class TrackerScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Card(
-              child: Padding(
+            HoverScaleWrapper(
+              child: Card(
+                child: Padding(
                 padding: const EdgeInsets.all(24.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -101,7 +103,8 @@ class TrackerScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+          ),
+          const SizedBox(height: 24),
             Text('Individual Assets', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 16),
             ListView.builder(
@@ -110,9 +113,11 @@ class TrackerScreen extends StatelessWidget {
               itemCount: provider.assets.length,
               itemBuilder: (context, index) {
                 final asset = provider.assets[index];
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: ListTile(
+                return HoverScaleWrapper(
+                  onTap: () => showComingSoonSnackBar(context),
+                  child: Card(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    child: ListTile(
                     leading: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
@@ -139,8 +144,9 @@ class TrackerScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                );
-              },
+                ),
+              );
+            },
             ),
           ],
         ),
