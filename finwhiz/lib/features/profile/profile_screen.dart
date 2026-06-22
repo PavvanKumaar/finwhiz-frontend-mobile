@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/providers/theme_provider.dart';
 import '../../shared/utils.dart';
+import '../../shared/widgets/hover_scale_wrapper.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -139,15 +140,17 @@ class ProfileScreen extends StatelessWidget {
 
   Widget _buildStatCard(BuildContext context, String value, String label) {
     return Expanded(
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16.0),
-          child: Column(
-            children: [
-              Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20, color: Theme.of(context).primaryColor)),
-              const SizedBox(height: 4),
-              Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
-            ],
+      child: HoverScaleWrapper(
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16.0),
+            child: Column(
+              children: [
+                Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20, color: Theme.of(context).primaryColor)),
+                const SizedBox(height: 4),
+                Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
+              ],
+            ),
           ),
         ),
       ),
@@ -155,12 +158,14 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _buildListTile(BuildContext context, IconData icon, String title, {Widget? trailing, VoidCallback? onTapOverride}) {
-    final isDark = Provider.of<ThemeProvider>(context, listen: false).isDarkMode;
-    return ListTile(
-      leading: Icon(icon, color: isDark ? Colors.grey.shade400 : Colors.grey.shade700),
-      title: Text(title, style: TextStyle(fontWeight: FontWeight.w500, color: Theme.of(context).colorScheme.onSurface)),
-      trailing: trailing ?? Icon(Icons.chevron_right, color: isDark ? Colors.grey.shade400 : Colors.grey),
+    return HoverScaleWrapper(
       onTap: onTapOverride ?? () => showComingSoonSnackBar(context),
+      child: ListTile(
+        leading: Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        title: Text(title, style: TextStyle(fontWeight: FontWeight.w500, color: Theme.of(context).colorScheme.onSurface)),
+        trailing: trailing ?? Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        onTap: onTapOverride ?? () => showComingSoonSnackBar(context),
+      ),
     );
   }
 }

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/providers/theme_provider.dart';
 import '../../shared/widgets/custom_app_bar.dart';
 import '../../shared/utils.dart';
+import '../../shared/widgets/hover_scale_wrapper.dart';
 
 class AnalyticsScreen extends StatefulWidget {
   const AnalyticsScreen({super.key});
@@ -61,11 +63,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     decoration: BoxDecoration(
                       color: surfaceContainer,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: outlineVariant),
+                      
                     ),
                     child: Text(
                       'OCT 2023',
-                      style: TextStyle(
+                      style: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: onSurfaceVariant,
@@ -76,7 +78,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   const SizedBox(width: 8),
                   Text(
                     'SPENDING INTELLIGENCE',
-                    style: TextStyle(
+                    style: GoogleFonts.inter(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: onSurfaceVariant,
@@ -172,7 +174,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 children: [
                   Text(
                     'Spending Trend',
-                    style: TextStyle(
+                    style: GoogleFonts.inter(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: onSurface,
@@ -182,7 +184,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     children: [
                       Text(
                         'Week',
-                        style: TextStyle(
+                        style: GoogleFonts.inter(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           color: onSurfaceVariant,
@@ -199,7 +201,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 decoration: BoxDecoration(
                   color: cardSurface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: outlineVariant),
+                  
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
@@ -238,7 +240,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 children: [
                   Text(
                     'Income Sources',
-                    style: TextStyle(
+                    style: GoogleFonts.inter(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: onSurface,
@@ -246,7 +248,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   ),
                   Text(
                     'THIS MONTH',
-                    style: TextStyle(
+                    style: GoogleFonts.inter(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                       color: onSurfaceVariant,
@@ -260,7 +262,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 decoration: BoxDecoration(
                   color: cardSurface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: outlineVariant),
+                  
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
@@ -320,7 +322,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 children: [
                   Text(
                     'Recent Expenses',
-                    style: TextStyle(
+                    style: GoogleFonts.inter(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: onSurface,
@@ -332,12 +334,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        border: Border.all(color: outlineVariant),
+                        
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         'VIEW ARCHIVE',
-                        style: TextStyle(
+                        style: GoogleFonts.inter(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: primary,
@@ -352,7 +354,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 decoration: BoxDecoration(
                   color: cardSurface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: outlineVariant),
+                  
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
@@ -423,12 +425,13 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     required Color cardSurface,
     required bool isDark,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: cardSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: outlineVariant),
+    return HoverScaleWrapper(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: cardSurface,
+          borderRadius: BorderRadius.circular(16),
+        
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
@@ -442,7 +445,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         children: [
           Text(
             title,
-            style: TextStyle(
+            style: GoogleFonts.inter(
               fontSize: 10,
               fontWeight: FontWeight.bold,
               color: onSurfaceVariant,
@@ -452,7 +455,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           const SizedBox(height: 4),
           Text(
             amount,
-            style: TextStyle(
+            style: GoogleFonts.inter(
               fontSize: 24,
               fontWeight: FontWeight.bold,
               color: color,
@@ -470,7 +473,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               const SizedBox(width: 4),
               Text(
                 percentage,
-                style: TextStyle(
+                style: GoogleFonts.inter(
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
                   color: color,
@@ -480,7 +483,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   int _selectedFilterIndex = 0;
@@ -500,7 +503,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           child: Center(
             child: Text(
               title,
-              style: TextStyle(
+              style: GoogleFonts.inter(
                 color: isSelected ? primary : onSurfaceVariant,
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -546,7 +549,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   ),
                   child: Text(
                     tooltip,
-                    style: TextStyle(
+                    style: GoogleFonts.inter(
                       color: isDark ? Colors.black : Colors.white,
                       fontSize: 8,
                       fontWeight: FontWeight.bold,
@@ -571,7 +574,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               const SizedBox(height: 8),
               Text(
                 day,
-                style: TextStyle(
+                style: GoogleFonts.inter(
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
                   color: onSurfaceVariant,
@@ -596,10 +599,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     required Color onSurfaceVariant,
     required Color amountColor,
   }) {
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return HoverScaleWrapper(
+      onTap: () {},
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
             children: [
@@ -609,7 +614,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 decoration: BoxDecoration(
                   color: surfaceContainer,
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: outlineVariant),
+                  
                 ),
                 child: Icon(icon, size: 18, color: iconColor),
               ),
@@ -619,7 +624,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 children: [
                   Text(
                     title,
-                    style: TextStyle(
+                    style: GoogleFonts.inter(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                       color: onSurface,
@@ -627,7 +632,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   ),
                   Text(
                     subtitle,
-                    style: TextStyle(
+                    style: GoogleFonts.inter(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
                       color: onSurfaceVariant,
@@ -639,7 +644,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           ),
           Text(
             amount,
-            style: TextStyle(
+            style: GoogleFonts.inter(
               fontSize: 14,
               fontWeight: FontWeight.bold,
               color: amountColor,
@@ -647,7 +652,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _buildExpenseRow({
@@ -662,10 +667,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     required Color onSurfaceVariant,
     required Color amountColor,
   }) {
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return HoverScaleWrapper(
+      onTap: () {},
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
             children: [
@@ -675,7 +682,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 decoration: BoxDecoration(
                   color: surfaceContainer,
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: outlineVariant),
+                  
                 ),
                 child: Icon(icon, size: 18, color: iconColor),
               ),
@@ -685,7 +692,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 children: [
                   Text(
                     title,
-                    style: TextStyle(
+                    style: GoogleFonts.inter(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                       color: onSurface,
@@ -693,7 +700,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   ),
                   Text(
                     subtitle,
-                    style: TextStyle(
+                    style: GoogleFonts.inter(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
                       color: onSurfaceVariant,
@@ -705,7 +712,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           ),
           Text(
             amount,
-            style: TextStyle(
+            style: GoogleFonts.inter(
               fontSize: 14,
               fontWeight: FontWeight.bold,
               color: amountColor,
@@ -713,6 +720,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 }

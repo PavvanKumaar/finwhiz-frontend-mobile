@@ -32,8 +32,44 @@ class _CustomAppBarState extends State<CustomAppBar> {
     final theme = Theme.of(context);
     
     return AppBar(
-      title: Text(widget.title),
-      centerTitle: widget.centerTitle,
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: theme.primaryColor,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Icon(Icons.show_chart, color: Colors.white, size: 20),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            'FinWhiz',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 20,
+              letterSpacing: -0.5,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+          if (widget.title.isNotEmpty) ...[
+            const SizedBox(width: 12),
+            Container(height: 16, width: 1, color: theme.colorScheme.onSurface.withValues(alpha: 0.2)),
+            const SizedBox(width: 12),
+            Text(
+              widget.title,
+              style: TextStyle(
+                fontSize: 16,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ],
+      ),
+      centerTitle: false,
       leading: widget.leading,
       actions: [
         if (widget.actions != null) ...widget.actions!,
