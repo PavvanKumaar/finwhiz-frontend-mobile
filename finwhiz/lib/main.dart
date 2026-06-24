@@ -6,6 +6,10 @@ import 'core/providers/theme_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 
+import '../../core/models/tracker_models.dart';
+import '../../core/providers/tracker_provider.dart';
+
+
 void main() {
   runApp(const FinWhizApp());
 }
@@ -19,6 +23,7 @@ class FinWhizApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => FinanceProvider()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => TrackerProvider()),
       ],
       child: Consumer<ThemeProvider>(
         builder: (context, themeProvider, child) {

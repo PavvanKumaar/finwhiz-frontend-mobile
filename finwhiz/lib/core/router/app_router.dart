@@ -5,6 +5,12 @@ import '../../features/home/main_layout.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/transactions/all_transactions_screen.dart';
 
+import '../../features/tracker/tracker_screen.dart';
+import '../../features/tracker/emi_payment_screen.dart';
+import '../../features/tracker/emergency_fund_screen.dart';
+import '../../features/tracker/add_asset_screen.dart';
+import '../../features/tracker/add_emergency_fund_screen.dart';
+import '../../features/tracker/add_emi_screen.dart';
 class AppRouter {
   static final router = GoRouter(
     initialLocation: '/login',
@@ -44,6 +50,36 @@ class AppRouter {
       GoRoute(
         path: '/transactions',
         builder: (context, state) => const AllTransactionsScreen(),
+      ),
+      GoRoute(
+        path: '/tracker',
+        builder: (context, state) => const TrackerScreen(),
+      ),
+
+      GoRoute(
+        path: '/emi-payment',
+        builder: (context, state) => const EmiPaymentScreen(),
+      ),
+
+      GoRoute(
+        path: '/emergency-fund',
+        builder: (context, state) => const EmergencyFundScreen(),
+      ),
+
+      GoRoute(
+        path: '/add-asset',
+        builder: (context, state) => const AddAssetScreen(),
+      ),
+
+      GoRoute(
+        path: '/add-emergency-fund',
+        builder: (context, state) =>
+        const AddEmergencyFundScreen(),
+      ),
+      GoRoute(
+        path: '/add-emi',
+        builder: (context, state) =>
+        const AddEmiScreen(),
       ),
     ],
   );
