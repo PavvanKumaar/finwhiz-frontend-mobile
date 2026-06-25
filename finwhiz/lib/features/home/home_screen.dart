@@ -174,42 +174,50 @@ class _TopAppBar extends StatelessWidget {
         ),
       ),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          GestureDetector(
-            onTap: onProfileTap,
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFFE7E7F4),
-                border: Border.all(color: _FinWhizColors.border, width: 1),
-              ),
-              child: const Icon(
-                Icons.account_circle,
-                color: _FinWhizColors.primaryBlue,
-                size: 32,
-              ),
-            ),
-          ),
-          const Expanded(
-            child: Center(
-              child: Text(
+          Row(
+            children: [
+              const Icon(Icons.account_balance_wallet, color: _FinWhizColors.primaryBlue),
+              const SizedBox(width: 8),
+              const Text(
                 'FinWhiz',
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 20,
                   fontWeight: FontWeight.bold,
                   color: _FinWhizColors.primaryBlue,
                 ),
               ),
-            ),
+            ],
           ),
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(
-              Icons.notifications_outlined,
-              color: _FinWhizColors.textSecondary,
-            ),
+          Row(
+            children: [
+              IconButton(
+                onPressed: () {},
+                icon: const Icon(
+                  Icons.notifications_outlined,
+                  color: _FinWhizColors.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: onProfileTap,
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFFE7E7F4),
+                    border: Border.all(color: _FinWhizColors.border, width: 1),
+                  ),
+                  child: const Icon(
+                    Icons.account_circle,
+                    color: _FinWhizColors.primaryBlue,
+                    size: 32,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

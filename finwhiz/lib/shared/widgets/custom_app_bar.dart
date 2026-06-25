@@ -35,23 +35,13 @@ class _CustomAppBarState extends State<CustomAppBar> {
       title: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: theme.primaryColor,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Icon(Icons.show_chart, color: Colors.white, size: 20),
-          ),
+          Icon(Icons.account_balance_wallet, color: theme.colorScheme.primary),
           const SizedBox(width: 8),
           Text(
             'FinWhiz',
-            style: TextStyle(
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: theme.colorScheme.primary,
               fontWeight: FontWeight.bold,
-              fontSize: 20,
-              letterSpacing: -0.5,
-              color: theme.colorScheme.onSurface,
             ),
           ),
           if (widget.title.isNotEmpty) ...[

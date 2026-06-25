@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FinWhiz AI Assistant</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container": "#ededf9",
+                        "inverse-on-surface": "#f0f0fb",
+                        "surface-variant": "#e2e2ec",
+                        "inverse-primary": "#b4c5ff",
+                        "inverse-surface": "#2e3038",
+                        "error": "#ba1a1a",
+                        "surface-base": "#faf8ff",
+                        "on-error-container": "#93000a",
+                        "on-tertiary-fixed": "#360f00",
+                        "tertiary": "#6e2700",
+                        "on-tertiary": "#ffffff",
+                        "on-secondary-fixed-variant": "#005047",
+                        "outline-variant": "#c3c6d6",
+                        "primary-container": "#004ac6",
+                        "on-surface": "#191b23",
+                        "outline": "#737685",
+                        "secondary-container": "#9cefdf",
+                        "surface-container-highest": "#e2e2ec",
+                        "primary-fixed-dim": "#b4c5ff",
+                        "surface-container-high": "#e7e7f2",
+                        "tertiary-fixed-dim": "#ffb596",
+                        "surface-bright": "#faf8ff",
+                        "on-primary": "#ffffff",
+                        "on-primary-fixed-variant": "#003ea8",
+                        "surface": "#faf8ff",
+                        "secondary": "#006b5f",
+                        "secondary-fixed-dim": "#83d5c6",
+                        "background": "#faf8ff",
+                        "on-surface-variant": "#434654",
+                        "surface-tint": "#1b55d0",
+                        "on-secondary-container": "#0b6f63",
+                        "tertiary-fixed": "#ffdbcd",
+                        "income-secondary": "#006b5f",
+                        "on-tertiary-container": "#ffba9d",
+                        "secondary-fixed": "#9ff2e2",
+                        "error-container": "#ffdad6",
+                        "surface-dim": "#d9d9e4",
+                        "on-background": "#191b23",
+                        "on-error": "#ffffff",
+                        "primary": "#003594",
+                        "on-primary-fixed": "#00174b",
+                        "on-secondary": "#ffffff",
+                        "error-alert": "#ba1a1a",
+                        "tertiary-container": "#943700",
+                        "on-tertiary-fixed-variant": "#7d2d00",
+                        "expenditure-primary": "#004ac6",
+                        "on-primary-container": "#b8c8ff",
+                        "primary-fixed": "#dbe1ff",
+                        "outline-muted": "#c3c6d7",
+                        "on-secondary-fixed": "#00201c",
+                        "surface-container-low": "#f3f3fd",
+                        "surface-container-lowest": "#ffffff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "sm": "8px",
+                        "margin-mobile": "16px",
+                        "gutter": "24px",
+                        "xl": "32px",
+                        "margin-desktop": "40px",
+                        "xs": "4px",
+                        "md": "16px",
+                        "lg": "24px"
+                    },
+                    "fontFamily": {
+                        "title-lg": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "label-md": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "label-xs": ["Inter"]
+                    },
+                    "fontSize": {
+                        "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "500" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "700" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "label-xs": ["10px", { "lineHeight": "12px", "letterSpacing": "0.02em", "fontWeight": "700" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background h-full flex justify-center font-body-md text-body-md antialiased">
+<div class="w-full max-w-[672px] h-full flex flex-col relative bg-surface-base shadow-lg overflow-hidden">
+<!-- TopAppBar -->
+<header class="flex items-center justify-between px-margin-mobile md:px-margin-desktop w-full h-16 bg-surface border-b border-outline-variant shrink-0 z-10">
+<div class="flex items-center gap-2 cursor-pointer active:opacity-80 transition-opacity">
+<span class="material-symbols-outlined text-primary font-headline-md text-headline-md">account_balance_wallet</span>
+<span class="font-headline-md text-headline-md font-bold text-primary">FinWhiz</span>
+</div>
+<div class="flex items-center gap-4">
+<button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container-low transition-colors text-on-surface-variant">
+<span class="material-symbols-outlined">search</span>
+</button>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-outline-variant cursor-pointer">
+<img class="w-full h-full object-cover" data-alt="A small, professional portrait photograph of a young man smiling softly. The lighting is clean and modern, evoking a corporate headshot style. The background is a soft, muted neutral gray that blends well with a light-mode UI. High resolution, sharp focus." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD9YNAG2WPpj3BcuC7iV2xY0YNePmWMACj7LxsZHqQWA4UUYfCbdvYmimT89Yg1EWvrAMg54gmv0igUX8W3l7_K5-yrSZZ_SldwalhYcbvPIxfSvYFvsxmYb1zSGab2IilflVR9_oSbmXM7-H-Q9uYT4Dv60tHcZahMZJ2N8nexg8hiLoUiBR1jajas3AirZ7RJ_AaWUGA-QOzGIdYwJsMAjqWWtivIdGZ7YgaZ3kp7laPpwkMEyxljTxXGA5fubq4uzD7fHgEz-3yc"/>
+</div>
+</div>
+</header>
+<!-- Main Content Area -->
+<main class="flex-1 overflow-y-auto flex flex-col p-margin-mobile gap-lg pb-32">
+<!-- AI Welcome Message -->
+<div class="flex flex-col items-center justify-center pt-xl pb-md gap-4">
+<div class="w-16 h-16 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[32px]">smart_toy</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-background text-center">
+                    How can I help you today, Pavvan?
+                </h1>
+<p class="text-on-surface-variant text-center max-w-sm">
+                    Ask me about your spending, log a new transaction, or analyze your budget.
+                </p>
+</div>
+<!-- Quick Action Chips -->
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-md mt-sm">
+<!-- Action 1 -->
+<button class="flex items-center gap-3 p-3 bg-surface-container-low border border-outline-variant rounded-xl shadow-sm hover:bg-surface-container-high transition-colors active:scale-95 duration-100">
+<div class="w-8 h-8 rounded bg-error-container text-on-error-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]" data-weight="fill" style="font-variation-settings: 'FILL' 1;">receipt_long</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface text-left leading-tight">Log Expense</span>
+</button>
+<!-- Action 2 -->
+<button class="flex items-center gap-3 p-3 bg-surface-container-low border border-outline-variant rounded-xl shadow-sm hover:bg-surface-container-high transition-colors active:scale-95 duration-100">
+<div class="w-8 h-8 rounded bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]" data-weight="fill" style="font-variation-settings: 'FILL' 1;">payments</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface text-left leading-tight">Log Income</span>
+</button>
+<!-- Action 3 -->
+<button class="flex items-center gap-3 p-3 bg-surface-container-low border border-outline-variant rounded-xl shadow-sm hover:bg-surface-container-high transition-colors active:scale-95 duration-100 col-span-2 sm:col-span-1">
+<div class="w-8 h-8 rounded bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]" data-weight="fill" style="font-variation-settings: 'FILL' 1;">pie_chart</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface text-left leading-tight">Check Budget</span>
+</button>
+</div>
+<!-- Example Recent Interaction (Bento style card) -->
+<div class="mt-auto mb-md">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md shadow-sm">
+<div class="flex items-center gap-2 mb-3">
+<span class="material-symbols-outlined text-outline text-[18px]">history</span>
+<span class="font-label-xs text-label-xs text-outline uppercase">Recent Context</span>
+</div>
+<p class="text-on-surface-variant">You recently added a $45.00 expense for "Uber". Would you like me to categorize it under Transportation?</p>
+<div class="flex gap-2 mt-4">
+<button class="px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:opacity-90 transition-opacity">Yes, categorize</button>
+<button class="px-4 py-2 bg-transparent text-primary rounded-lg font-label-md text-label-md hover:bg-surface-container-low transition-colors">Edit details</button>
+</div>
+</div>
+</div>
+</main>
+<!-- Fixed Input Area (Above Bottom Nav) -->
+<div class="absolute bottom-[88px] left-0 right-0 px-margin-mobile bg-gradient-to-t from-surface via-surface to-transparent pt-6 pb-2 z-20">
+<div class="flex items-center gap-2 bg-surface-container-lowest border border-outline-variant rounded-full shadow-sm p-1 pr-4">
+<button class="w-10 h-10 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center hover:bg-surface-container-high transition-colors shrink-0">
+<span class="material-symbols-outlined">add</span>
+</button>
+<input class="flex-1 bg-transparent border-none focus:ring-0 text-on-surface font-body-md text-body-md placeholder:text-outline p-2 h-10" placeholder="Ask AI..." type="text"/>
+<button class="w-8 h-8 rounded-full text-primary flex items-center justify-center hover:bg-primary-fixed-dim transition-colors shrink-0">
+<span class="material-symbols-outlined" data-weight="fill" style="font-variation-settings: 'FILL' 1;">send</span>
+</button>
+</div>
+</div>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 w-full max-w-[672px] z-50 flex justify-around items-center bg-surface border-t border-outline-variant shadow-sm py-sm px-base h-[72px] rounded-t-xl shrink-0">
+<button class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:text-primary transition-all active:scale-95 duration-100 group">
+<span class="material-symbols-outlined group-hover:bg-surface-container-low rounded-full p-1 transition-colors">home</span>
+<span class="font-label-xs text-label-xs mt-1">Home</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:text-primary transition-all active:scale-95 duration-100 group">
+<span class="material-symbols-outlined group-hover:bg-surface-container-low rounded-full p-1 transition-colors">insights</span>
+<span class="font-label-xs text-label-xs mt-1">Analytics</span>
+</button>
+<!-- Active State: Add / AI Chat -->
+<button class="flex flex-col items-center justify-center text-primary bg-secondary-container rounded-full px-4 py-1 active:scale-95 duration-100 shadow-sm -translate-y-2">
+<span class="material-symbols-outlined text-[28px]" data-weight="fill" style="font-variation-settings: 'FILL' 1;">add_circle</span>
+<span class="font-label-xs text-label-xs mt-1">Add</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:text-primary transition-all active:scale-95 duration-100 group">
+<span class="material-symbols-outlined group-hover:bg-surface-container-low rounded-full p-1 transition-colors">account_balance</span>
+<span class="font-label-xs text-label-xs mt-1">Tracker</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:text-primary transition-all active:scale-95 duration-100 group">
+<span class="material-symbols-outlined group-hover:bg-surface-container-low rounded-full p-1 transition-colors">payments</span>
+<span class="font-label-xs text-label-xs mt-1">Budget</span>
+</button>
+</nav>
+</div>
+</body></html>

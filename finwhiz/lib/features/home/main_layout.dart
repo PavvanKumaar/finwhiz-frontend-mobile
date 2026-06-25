@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/providers/finance_provider.dart';
-import '../transactions/add_transaction_sheet.dart';
+import '../ai_assistant/ai_assistant_screen.dart';
 import 'home_screen.dart';
 import '../tracker/tracker_screen.dart';
 import '../budget/budget_screen.dart';
@@ -17,6 +17,8 @@ class MainLayout extends StatefulWidget {
 
 class _MainLayoutState extends State<MainLayout> {
   int _currentIndex = 0;
+  int _previousIndex = 0;
+  bool _showAIAssistant = false;
 
   final List<Widget> _screens = [
     const HomeScreen(),
@@ -26,47 +28,55 @@ class _MainLayoutState extends State<MainLayout> {
     const BudgetScreen(),
   ];
 
-  void _onAddPressed() async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) => const AddTransactionSheet(),
-    );
+  void _onAddPressed() {
+    setState(() {
+      _showAIAssistant = !_showAIAssistant;
+      if (_showAIAssistant) {
+        _currentIndex = 2;
+      } else {
+        _currentIndex = _previousIndex;
+      }
+    });
+  }
 
-    if (result != null) {
-      final provider = Provider.of<FinanceProvider>(context, listen: false);
-      provider.addTransaction(
-        Transaction(
-          id: DateTime.now().toString(),
-          title: result['title'],
-          amount: result['amount'],
-          date: DateTime.now(),
-          category: result['category'],
-          icon: result['amount'] < 0 ? Icons.shopping_cart : Icons.account_balance_wallet,
-          color: result['amount'] < 0 ? Colors.blue.shade100 : Colors.green.shade100,
-        ),
-      );
-    }
+  void _closeAIAssistant() {
+    setState(() {
+      _showAIAssistant = false;
+      _currentIndex = _previousIndex;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex == 2 ? 0 : _currentIndex, // Prevent showing the empty SizedBox
-        children: _screens,
+      body: Stack(
+        children: [
+          IndexedStack(
+            index: _previousIndex, // Always show the actual screen in the background
+            children: _screens,
+          ),
+          AnimatedSlide(
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+            offset: _showAIAssistant ? Offset.zero : const Offset(0, 1.2),
+            child: AIAssistantScreen(
+              onClose: _closeAIAssistant,
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: BottomNavigationBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        currentIndex: _currentIndex == 2 ? 0 : _currentIndex, // Add button doesn't stay selected
+        currentIndex: _currentIndex,
         onTap: (index) {
           if (index == 2) {
             _onAddPressed();
           } else {
-            setState(() => _currentIndex = index);
+            setState(() {
+              _showAIAssistant = false;
+              _currentIndex = index;
+              _previousIndex = index;
+            });
           }
         },
         type: BottomNavigationBarType.fixed,
