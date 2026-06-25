@@ -1,170 +1,745 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-
 import '../../core/providers/theme_provider.dart';
 import '../../shared/utils.dart';
 import '../../shared/widgets/hover_scale_wrapper.dart';
 
+// ─────────────────────────────────────────────────────────────────────────────
+// ProfileScreen
+// ─────────────────────────────────────────────────────────────────────────────
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('Profile'),
+        backgroundColor: theme.scaffoldBackgroundColor,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
         centerTitle: true,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back,
+              color: theme.colorScheme.onSurface),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: Text(
+          'Profile',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
         actions: [
-          IconButton(icon: const Icon(Icons.notifications_none), onPressed: () => showComingSoonSnackBar(context)),
+          IconButton(
+            icon: Icon(Icons.notifications_outlined,
+                color: theme.colorScheme.onSurface),
+            onPressed: () => showComingSoonSnackBar(context),
+          ),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: theme.dividerColor),
+        ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.only(bottom: 40),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Stack(
+            // ── Hero card ───────────────────────────────────────────────
+            const Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+              child: SizedBox(
+                width: double.infinity,
+                child: const _ProfileHeaderCard(),
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            // ── Stats ───────────────────────────────────────────────────
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: _StatsCard(),
+            ),
+            const SizedBox(height: 28),
+
+            // ── Preferences ─────────────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CircleAvatar(
-                    radius: 50,
-                    backgroundColor: Theme.of(context).primaryColor.withOpacity(0.1),
-                    child: Text('PK', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Theme.of(context).primaryColor)),
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).primaryColor,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                  const _SectionLabel(title: 'Preferences'),
+                  const SizedBox(height: 12),
+                  _SectionCard(tiles: [
+                    _ProfileTile(
+                      icon: Icons.notifications_outlined,
+                      title: 'Notifications',
+                      iconColor: theme.colorScheme.primary,
+                      trailing: Switch(
+                        value: true,
+                        onChanged: (v) => showComingSoonSnackBar(context),
+                        activeColor: theme.colorScheme.primary,
                       ),
-                      child: const Icon(Icons.edit, size: 16, color: Colors.white),
                     ),
-                  ),
+                    _ProfileTile(
+                      icon: Icons.payments_outlined,
+                      title: 'Currency',
+                      iconColor: theme.colorScheme.primary,
+                      trailing: _TrailingChip(label: 'INR ₹'),
+                      onTap: () => showComingSoonSnackBar(context),
+                    ),
+                    _ProfileTile(
+                      icon: Icons.language_outlined,
+                      title: 'Language',
+                      iconColor: theme.colorScheme.primary,
+                      trailing: _TrailingChip(label: 'English'),
+                      onTap: () => showComingSoonSnackBar(context),
+                    ),
+                    Consumer<ThemeProvider>(
+                      builder: (context, themeProvider, _) {
+                        return _ProfileTile(
+                          icon: Icons.dark_mode_outlined,
+                          title: 'Dark Mode',
+                          iconColor: theme.colorScheme.primary,
+                          trailing: Switch(
+                            value: themeProvider.isDarkMode,
+                            onChanged: (v) => themeProvider.toggleTheme(),
+                            activeColor: theme.colorScheme.primary,
+                          ),
+                          onTap: () => themeProvider.toggleTheme(),
+                        );
+                      },
+                    ),
+                  ]),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-            Text('Pavvan Kumar', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 24)),
-            const SizedBox(height: 4),
-            Text('pavvan@finwhiz.app', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () => showComingSoonSnackBar(context),
-              style: ElevatedButton.styleFrom(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-              ),
-              child: const Text('Edit Profile'),
-            ),
-            const SizedBox(height: 32),
-            Row(
-              children: [
-                _buildStatCard(context, '12', 'Accounts'),
-                const SizedBox(width: 12),
-                _buildStatCard(context, '47', 'Transactions'),
-                const SizedBox(width: 12),
-                _buildStatCard(context, '5', 'Budgets'),
-              ],
-            ),
-            const SizedBox(height: 32),
-            Align(alignment: Alignment.centerLeft, child: Text('Preferences', style: Theme.of(context).textTheme.titleLarge)),
-            const SizedBox(height: 16),
-            Card(
+            const SizedBox(height: 28),
+
+            // ── Security & Privacy ──────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildListTile(context, Icons.notifications_none, 'Notifications', trailing: Switch(value: true, onChanged: (v) => showComingSoonSnackBar(context))),
-                  const Divider(height: 1),
-                  _buildListTile(context, Icons.money, 'Currency', trailing: Row(mainAxisSize: MainAxisSize.min, children: [Text('USD \$', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)), Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurfaceVariant)])),
-                  const Divider(height: 1),
-                  _buildListTile(context, Icons.language, 'Language', trailing: Row(mainAxisSize: MainAxisSize.min, children: [Text('English', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)), Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurfaceVariant)])),
-                  const Divider(height: 1),
-                  Consumer<ThemeProvider>(
-                    builder: (context, themeProvider, child) {
-                      return _buildListTile(
-                        context,
-                        Icons.dark_mode_outlined,
-                        'Dark Mode',
-                        trailing: Switch(
-                          value: themeProvider.isDarkMode,
-                          onChanged: (v) => themeProvider.toggleTheme(),
-                        ),
-                        onTapOverride: () => themeProvider.toggleTheme(),
-                      );
-                    },
-                  ),
+                  const _SectionLabel(title: 'Security & Privacy'),
+                  const SizedBox(height: 12),
+                  _SectionCard(tiles: [
+                    _ProfileTile(
+                      icon: Icons.pin_outlined,
+                      title: 'Change PIN',
+                      iconColor: theme.colorScheme.secondary,
+                      trailing: _ChevronIcon(),
+                      onTap: () => showComingSoonSnackBar(context),
+                    ),
+                    _ProfileTile(
+                      icon: Icons.fingerprint,
+                      title: 'Biometric Auth',
+                      iconColor: theme.colorScheme.secondary,
+                      trailing: Switch(
+                        value: false,
+                        onChanged: (v) => showComingSoonSnackBar(context),
+                        activeColor: theme.colorScheme.primary,
+                      ),
+                    ),
+                    _ProfileTile(
+                      icon: Icons.description_outlined,
+                      title: 'Privacy Policy',
+                      iconColor: theme.colorScheme.secondary,
+                      trailing: _LaunchIcon(),
+                      onTap: () => showComingSoonSnackBar(context),
+                    ),
+                    _ProfileTile(
+                      icon: Icons.gavel_outlined,
+                      title: 'Terms of Service',
+                      iconColor: theme.colorScheme.secondary,
+                      trailing: _LaunchIcon(),
+                      onTap: () => showComingSoonSnackBar(context),
+                    ),
+                  ]),
                 ],
               ),
             ),
-            const SizedBox(height: 32),
-            Align(alignment: Alignment.centerLeft, child: Text('Security & Privacy', style: Theme.of(context).textTheme.titleLarge)),
-            const SizedBox(height: 16),
-            Card(
-              child: Column(
-                children: [
-                  _buildListTile(context, Icons.password, 'Change PIN'),
-                  const Divider(height: 1),
-                  _buildListTile(context, Icons.fingerprint, 'Biometric Auth', trailing: Switch(value: true, onChanged: (v) => showComingSoonSnackBar(context))),
-                  const Divider(height: 1),
-                  _buildListTile(context, Icons.security, 'Two-Factor Auth', trailing: Switch(value: false, onChanged: (v) => showComingSoonSnackBar(context))),
-                  const Divider(height: 1),
-                  _buildListTile(context, Icons.privacy_tip_outlined, 'Privacy Policy'),
-                  const Divider(height: 1),
-                  _buildListTile(context, Icons.description_outlined, 'Terms of Service'),
-                ],
-              ),
+            const SizedBox(height: 28),
+
+            // ── Logout ──────────────────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _LogoutButton(onTap: () => context.go('/login')),
             ),
             const SizedBox(height: 32),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => context.go('/login'),
-                icon: const Icon(Icons.logout, color: Colors.red),
-                label: const Text('Log Out', style: TextStyle(color: Colors.red)),
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Colors.red),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+
+            // ── Footer ──────────────────────────────────────────────────
+            Opacity(
+              opacity: 0.3,
+              child: Center(
+                child: Column(
+                  children: [
+                    Text(
+                      'FINWHIZ',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 2.5,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Made for elite finance tracking',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: 32),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildStatCard(BuildContext context, String value, String label) {
+// ─────────────────────────────────────────────────────────────────────────────
+// Profile Hero Card
+// ─────────────────────────────────────────────────────────────────────────────
+class _ProfileHeaderCard extends StatelessWidget {
+  const _ProfileHeaderCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            theme.colorScheme.primary,
+            Color.lerp(theme.colorScheme.primary,
+                const Color(0xFF1434A4), 0.35)!,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(32),
+        boxShadow: [
+          BoxShadow(
+            color: theme.colorScheme.primary.withValues(alpha: 0.28),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(32),
+        child: Stack(
+          children: [
+            // Decorative blobs
+            Positioned(
+              top: -40,
+              right: -40,
+              child: Container(
+                width: 140,
+                height: 140,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.10),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: -30,
+              left: -30,
+              child: Container(
+                width: 100,
+                height: 100,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.teal.withValues(alpha: 0.15),
+                ),
+              ),
+            ),
+            // Content
+            // Padding(
+            //   padding: const EdgeInsets.symmetric(
+            //       horizontal: 32, vertical: 36),
+            //   child: Column(
+            //     children: [
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 32,
+              vertical: 36,
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // Avatar + edit
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        width: 112,
+                        height: 112,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.20),
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.40),
+                            width: 2,
+                          ),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'D',
+                            style: TextStyle(
+                              fontSize: 52,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        bottom: -4,
+                        right: -4,
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.15),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: Icon(
+                              Icons.edit,
+                              size: 18,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Name
+                  const Text(
+                    'Dhakshi',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+
+                  // Email
+                  const Text(
+                    'dhakshi@finwhiz.app',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Edit Profile button
+                  HoverScaleWrapper(
+                    onTap: () => showComingSoonSnackBar(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 36, vertical: 13),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.10),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        'Edit Profile',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+          ],
+
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Stats Card
+// ─────────────────────────────────────────────────────────────────────────────
+class _StatsCard extends StatelessWidget {
+  const _StatsCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceVariant.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: theme.dividerColor.withValues(alpha: 0.30),
+        ),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            _StatCell(value: '12', label: 'ACCOUNTS'),
+            _VertDivider(),
+            _StatCell(value: '47', label: 'DEALS'),
+            _VertDivider(),
+            _StatCell(value: '5', label: 'BUDGETS'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatCell extends StatelessWidget {
+  final String value;
+  final String label;
+
+  const _StatCell({required this.value, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Expanded(
       child: HoverScaleWrapper(
-        child: Card(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16.0),
-            child: Column(
-              children: [
-                Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20, color: Theme.of(context).primaryColor)),
-                const SizedBox(height: 4),
-                Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
-              ],
-            ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.8,
+                  color: theme.colorScheme.onSurfaceVariant
+                      .withValues(alpha: 0.7),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildListTile(BuildContext context, IconData icon, String title, {Widget? trailing, VoidCallback? onTapOverride}) {
+class _VertDivider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 1,
+      margin: const EdgeInsets.symmetric(vertical: 14),
+      color: Theme.of(context).dividerColor.withValues(alpha: 0.30),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Section Label
+// ─────────────────────────────────────────────────────────────────────────────
+class _SectionLabel extends StatelessWidget {
+  final String title;
+
+  const _SectionLabel({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Section Card — holds a list of _ProfileTiles with dividers between them
+// ─────────────────────────────────────────────────────────────────────────────
+class _SectionCard extends StatelessWidget {
+  final List<Widget> tiles;
+
+  const _SectionCard({required this.tiles});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: theme.dividerColor.withValues(alpha: 0.40),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.hardEdge,
+      child: Column(
+        children: List.generate(tiles.length * 2 - 1, (i) {
+          if (i.isOdd) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Divider(
+                height: 1,
+                color: theme.dividerColor.withValues(alpha: 0.20),
+              ),
+            );
+          }
+          return tiles[i ~/ 2];
+        }),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Profile Tile
+// ─────────────────────────────────────────────────────────────────────────────
+class _ProfileTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final Color iconColor;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  const _ProfileTile({
+    required this.icon,
+    required this.title,
+    required this.iconColor,
+    this.trailing,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: Row(
+          children: [
+            // Icon container
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: iconColor.withValues(alpha: 0.07),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: iconColor, size: 20),
+            ),
+            const SizedBox(width: 16),
+
+            // Title
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+            ),
+
+            // Trailing
+            if (trailing != null) trailing!,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Trailing helpers
+// ─────────────────────────────────────────────────────────────────────────────
+class _TrailingChip extends StatelessWidget {
+  final String label;
+
+  const _TrailingChip({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding:
+          const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceVariant.withValues(alpha: 0.5),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: theme.colorScheme.onSurfaceVariant
+                  .withValues(alpha: 0.65),
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Icon(
+          Icons.arrow_forward_ios,
+          size: 14,
+          color: theme.colorScheme.onSurfaceVariant
+              .withValues(alpha: 0.40),
+        ),
+      ],
+    );
+  }
+}
+
+class _ChevronIcon extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Icon(
+      Icons.arrow_forward_ios,
+      size: 16,
+      color: Theme.of(context)
+          .colorScheme
+          .onSurfaceVariant
+          .withValues(alpha: 0.40),
+    );
+  }
+}
+
+class _LaunchIcon extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Icon(
+      Icons.launch,
+      size: 18,
+      color: Theme.of(context)
+          .colorScheme
+          .onSurfaceVariant
+          .withValues(alpha: 0.40),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Logout Button
+// ─────────────────────────────────────────────────────────────────────────────
+class _LogoutButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _LogoutButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return HoverScaleWrapper(
-      onTap: onTapOverride ?? () => showComingSoonSnackBar(context),
-      child: ListTile(
-        leading: Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant),
-        title: Text(title, style: TextStyle(fontWeight: FontWeight.w500, color: Theme.of(context).colorScheme.onSurface)),
-        trailing: trailing ?? Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurfaceVariant),
-        onTap: onTapOverride ?? () => showComingSoonSnackBar(context),
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.error.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: theme.colorScheme.error.withValues(alpha: 0.20),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.logout,
+                color: theme.colorScheme.error, size: 22),
+            const SizedBox(width: 12),
+            Text(
+              'Logout Account',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
