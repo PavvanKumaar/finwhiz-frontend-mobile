@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/models/transaction_model.dart';
+import '../../core/providers/currency_provider.dart';
+import '../../core/providers/finance_provider.dart';
 import '../../core/providers/theme_provider.dart';
+import '../../core/utils/category_ui.dart';
 import '../../shared/widgets/custom_app_bar.dart';
 import '../../shared/utils.dart';
 import '../../shared/widgets/hover_scale_wrapper.dart';
+import 'data/insights_api.dart';
 
 class AnalyticsScreen extends StatefulWidget {
   const AnalyticsScreen({super.key});
@@ -15,23 +21,84 @@ class AnalyticsScreen extends StatefulWidget {
 }
 
 class _AnalyticsScreenState extends State<AnalyticsScreen> {
-  int _selectedBarIndex = 4; // Default selected is Friday
+  int _selectedBarIndex = 6; // Default selected is the most recent day
+  int _selectedFilterIndex = 0;
 
-  // Data for bars
-  final List<Map<String, dynamic>> _chartData = [
-    {'day': 'M', 'ratio': 0.3, 'value': '\$45'},
-    {'day': 'T', 'ratio': 0.5, 'value': '\$60'},
-    {'day': 'W', 'ratio': 0.4, 'value': '\$50'},
-    {'day': 'T', 'ratio': 0.7, 'value': '\$85'},
-    {'day': 'F', 'ratio': 0.9, 'value': '\$110'},
-    {'day': 'S', 'ratio': 0.6, 'value': '\$75'},
-    {'day': 'S', 'ratio': 0.45, 'value': '\$55'},
-  ];
+  final _insightsApi = InsightsApi();
+  String? _aiInsight;
+  bool _isLoadingInsight = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadInsight();
+  }
+
+  Future<void> _loadInsight() async {
+    try {
+      final insight = await _insightsApi.getLatestInsight();
+      if (mounted) setState(() => _aiInsight = insight);
+    } catch (_) {
+      // Treated as "no insight available" — the data_mining service only
+      // has results after an analysis run, which this app never triggers.
+    } finally {
+      if (mounted) setState(() => _isLoadingInsight = false);
+    }
+  }
+
+  double _sumDebit(Iterable<TransactionModel> txs) =>
+      txs.where((t) => t.debitCredit == 'debit').fold(0.0, (s, t) => s + t.amount);
+
+  double _sumCredit(Iterable<TransactionModel> txs) =>
+      txs.where((t) => t.debitCredit == 'credit').fold(0.0, (s, t) => s + t.amount);
+
+  double _pctChange(double current, double previous) =>
+      previous == 0 ? 0 : ((current - previous) / previous * 100);
 
   @override
   Widget build(BuildContext context) {
     final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
     final theme = Theme.of(context);
+    final txs = context.watch<FinanceProvider>().recentTransactions;
+    final currencyFormat = context.watch<CurrencyProvider>().numberFormat;
+
+    final now = DateTime.now();
+    final lastMonthDate = DateTime(now.year, now.month - 1);
+    final thisMonth = txs.where((t) => t.date.year == now.year && t.date.month == now.month);
+    final lastMonth = txs.where(
+        (t) => t.date.year == lastMonthDate.year && t.date.month == lastMonthDate.month);
+
+    final expenditure = _sumDebit(thisMonth);
+    final income = _sumCredit(thisMonth);
+    final expenditureChange = _pctChange(expenditure, _sumDebit(lastMonth));
+    final incomeChange = _pctChange(income, _sumCredit(lastMonth));
+
+    final last7Days = List.generate(
+        7, (i) => DateTime(now.year, now.month, now.day).subtract(Duration(days: 6 - i)));
+    final dailyTotals = last7Days
+        .map((d) => _sumDebit(txs.where(
+            (t) => t.date.year == d.year && t.date.month == d.month && t.date.day == d.day)))
+        .toList();
+    final maxDaily = dailyTotals.fold(0.0, (m, v) => v > m ? v : m);
+    final chartData = List.generate(7, (i) {
+      return {
+        'day': DateFormat('E').format(last7Days[i]).substring(0, 1),
+        'ratio': maxDaily > 0 ? (dailyTotals[i] / maxDaily).clamp(0.05, 1.0) : 0.05,
+        'value': currencyFormat.format(dailyTotals[i]),
+      };
+    });
+
+    final incomeByCategory = <String, double>{};
+    for (final t in thisMonth.where((t) => t.debitCredit == 'credit')) {
+      incomeByCategory[t.category] = (incomeByCategory[t.category] ?? 0) + t.amount;
+    }
+    final topIncome = incomeByCategory.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final topIncomeEntries = topIncome.take(3).toList();
+
+    final recentExpenses = txs.where((t) => t.debitCredit == 'debit').toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+    final recentExpensesTop = recentExpenses.take(3).toList();
 
     // Colors adapted to theme
     final Color surface = theme.scaffoldBackgroundColor;
@@ -63,10 +130,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     decoration: BoxDecoration(
                       color: surfaceContainer,
                       borderRadius: BorderRadius.circular(4),
-                      
                     ),
                     child: Text(
-                      'OCT 2023',
+                      DateFormat('MMM yyyy').format(now).toUpperCase(),
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -140,9 +206,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   Expanded(
                     child: _buildOverviewCard(
                       title: 'EXPENDITURE',
-                      amount: '\$4,250',
-                      percentage: '12.4%',
-                      isUp: true,
+                      amount: currencyFormat.format(expenditure),
+                      percentage: '${expenditureChange.abs().toStringAsFixed(1)}%',
+                      isUp: expenditureChange >= 0,
                       color: expenditurePrimary,
                       outlineVariant: outlineVariant,
                       onSurfaceVariant: onSurfaceVariant,
@@ -154,9 +220,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   Expanded(
                     child: _buildOverviewCard(
                       title: 'TOTAL INCOME',
-                      amount: '\$5,200',
-                      percentage: '8.2%',
-                      isUp: true,
+                      amount: currencyFormat.format(income),
+                      percentage: '${incomeChange.abs().toStringAsFixed(1)}%',
+                      isUp: incomeChange >= 0,
                       color: incomeSecondary,
                       outlineVariant: outlineVariant,
                       onSurfaceVariant: onSurfaceVariant,
@@ -167,6 +233,52 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 ],
               ),
               const SizedBox(height: 24),
+
+              // AI Insights (data_mining)
+              if (!_isLoadingInsight) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: cardSurface,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
+                        blurRadius: 2,
+                        offset: const Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.auto_awesome, size: 16, color: primary),
+                          const SizedBox(width: 8),
+                          Text(
+                            'AI INSIGHTS',
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: onSurfaceVariant,
+                              letterSpacing: 0.05,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _aiInsight ??
+                            'Not enough data yet — insights appear once spending analysis has run.',
+                        style: GoogleFonts.inter(fontSize: 13, color: onSurface, height: 1.4),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
 
               // Spending Trend
               Row(
@@ -180,18 +292,13 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       color: onSurface,
                     ),
                   ),
-                  Row(
-                    children: [
-                      Text(
-                        'Week',
-                        style: GoogleFonts.inter(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: onSurfaceVariant,
-                        ),
-                      ),
-                      Icon(Icons.expand_more, size: 14, color: onSurfaceVariant),
-                    ],
+                  Text(
+                    'Last 7 Days',
+                    style: GoogleFonts.inter(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -201,7 +308,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 decoration: BoxDecoration(
                   color: cardSurface,
                   borderRadius: BorderRadius.circular(12),
-                  
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
@@ -215,16 +321,16 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: List.generate(_chartData.length, (index) {
-                      final data = _chartData[index];
+                    children: List.generate(chartData.length, (index) {
+                      final data = chartData[index];
                       final isSelected = _selectedBarIndex == index;
                       return _buildBar(
                         index: index,
-                        day: data['day'],
-                        heightRatio: data['ratio'],
+                        day: data['day'] as String,
+                        heightRatio: data['ratio'] as double,
                         color: isSelected ? primary : surfaceContainerHighest,
                         onSurfaceVariant: onSurfaceVariant,
-                        tooltip: isSelected ? data['value'] : null,
+                        tooltip: isSelected ? data['value'] as String : null,
                         onSurface: onSurface,
                         isDark: isDark,
                       );
@@ -262,7 +368,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 decoration: BoxDecoration(
                   color: cardSurface,
                   borderRadius: BorderRadius.circular(12),
-                  
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
@@ -271,48 +376,32 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     ),
                   ],
                 ),
-                child: Column(
-                  children: [
-                    _buildIncomeSourceRow(
-                      icon: Icons.work,
-                      title: 'Salary',
-                      subtitle: 'OCT 2023 • 86%',
-                      amount: '+\$4,500.00',
-                      iconColor: onSurfaceVariant,
-                      surfaceContainer: surfaceContainer,
-                      outlineVariant: outlineVariant,
-                      onSurface: onSurface,
-                      onSurfaceVariant: onSurfaceVariant,
-                      amountColor: incomeSecondary,
-                    ),
-                    Divider(height: 1, color: outlineVariant),
-                    _buildIncomeSourceRow(
-                      icon: Icons.laptop_mac,
-                      title: 'Freelance',
-                      subtitle: 'OCT 2023 • 10%',
-                      amount: '+\$500.00',
-                      iconColor: onSurfaceVariant,
-                      surfaceContainer: surfaceContainer,
-                      outlineVariant: outlineVariant,
-                      onSurface: onSurface,
-                      onSurfaceVariant: onSurfaceVariant,
-                      amountColor: incomeSecondary,
-                    ),
-                    Divider(height: 1, color: outlineVariant),
-                    _buildIncomeSourceRow(
-                      icon: Icons.trending_up,
-                      title: 'Dividends',
-                      subtitle: 'OCT 2023 • 4%',
-                      amount: '+\$200.00',
-                      iconColor: onSurfaceVariant,
-                      surfaceContainer: surfaceContainer,
-                      outlineVariant: outlineVariant,
-                      onSurface: onSurface,
-                      onSurfaceVariant: onSurfaceVariant,
-                      amountColor: incomeSecondary,
-                    ),
-                  ],
-                ),
+                child: topIncomeEntries.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text('No income recorded this month.',
+                            style: GoogleFonts.inter(fontSize: 13, color: onSurfaceVariant)),
+                      )
+                    : Column(
+                        children: [
+                          for (var i = 0; i < topIncomeEntries.length; i++) ...[
+                            if (i > 0) Divider(height: 1, color: outlineVariant),
+                            _buildIncomeSourceRow(
+                              icon: categoryIcon(topIncomeEntries[i].key),
+                              title: topIncomeEntries[i].key,
+                              subtitle:
+                                  'THIS MONTH • ${income > 0 ? (topIncomeEntries[i].value / income * 100).toStringAsFixed(0) : 0}%',
+                              amount: '+${currencyFormat.format(topIncomeEntries[i].value)}',
+                              iconColor: onSurfaceVariant,
+                              surfaceContainer: surfaceContainer,
+                              outlineVariant: outlineVariant,
+                              onSurface: onSurface,
+                              onSurfaceVariant: onSurfaceVariant,
+                              amountColor: incomeSecondary,
+                            ),
+                          ],
+                        ],
+                      ),
               ),
               const SizedBox(height: 24),
 
@@ -334,7 +423,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -354,7 +442,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 decoration: BoxDecoration(
                   color: cardSurface,
                   borderRadius: BorderRadius.circular(12),
-                  
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
@@ -363,48 +450,32 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     ),
                   ],
                 ),
-                child: Column(
-                  children: [
-                    _buildExpenseRow(
-                      icon: Icons.storefront,
-                      title: 'Whole Foods',
-                      subtitle: 'OCT 24 • GROCERIES',
-                      amount: '-\$124.50',
-                      iconColor: onSurfaceVariant,
-                      surfaceContainer: surfaceContainer,
-                      outlineVariant: outlineVariant,
-                      onSurface: onSurface,
-                      onSurfaceVariant: onSurfaceVariant,
-                      amountColor: errorColor,
-                    ),
-                    Divider(height: 1, color: outlineVariant),
-                    _buildExpenseRow(
-                      icon: Icons.subscriptions,
-                      title: 'Netflix',
-                      subtitle: 'OCT 22 • ENT.',
-                      amount: '-\$15.99',
-                      iconColor: onSurfaceVariant,
-                      surfaceContainer: surfaceContainer,
-                      outlineVariant: outlineVariant,
-                      onSurface: onSurface,
-                      onSurfaceVariant: onSurfaceVariant,
-                      amountColor: errorColor,
-                    ),
-                    Divider(height: 1, color: outlineVariant),
-                    _buildExpenseRow(
-                      icon: Icons.local_gas_station,
-                      title: 'Shell Station',
-                      subtitle: 'OCT 20 • TRAVEL',
-                      amount: '-\$45.00',
-                      iconColor: onSurfaceVariant,
-                      surfaceContainer: surfaceContainer,
-                      outlineVariant: outlineVariant,
-                      onSurface: onSurface,
-                      onSurfaceVariant: onSurfaceVariant,
-                      amountColor: errorColor,
-                    ),
-                  ],
-                ),
+                child: recentExpensesTop.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text('No expenses recorded yet.',
+                            style: GoogleFonts.inter(fontSize: 13, color: onSurfaceVariant)),
+                      )
+                    : Column(
+                        children: [
+                          for (var i = 0; i < recentExpensesTop.length; i++) ...[
+                            if (i > 0) Divider(height: 1, color: outlineVariant),
+                            _buildExpenseRow(
+                              icon: categoryIcon(recentExpensesTop[i].category),
+                              title: recentExpensesTop[i].title,
+                              subtitle:
+                                  '${DateFormat('MMM dd').format(recentExpensesTop[i].date)} • ${recentExpensesTop[i].category.toUpperCase()}',
+                              amount: '-${currencyFormat.format(recentExpensesTop[i].amount)}',
+                              iconColor: onSurfaceVariant,
+                              surfaceContainer: surfaceContainer,
+                              outlineVariant: outlineVariant,
+                              onSurface: onSurface,
+                              onSurfaceVariant: onSurfaceVariant,
+                              amountColor: errorColor,
+                            ),
+                          ],
+                        ],
+                      ),
               ),
               const SizedBox(height: 48),
             ],
@@ -431,7 +502,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         decoration: BoxDecoration(
           color: cardSurface,
           borderRadius: BorderRadius.circular(16),
-        
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
@@ -485,8 +555,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       ),
     ));
   }
-
-  int _selectedFilterIndex = 0;
 
   Widget _buildFilterTab(int index, String title, Color primary, Color onSurfaceVariant) {
     final isSelected = _selectedFilterIndex == index;
@@ -614,7 +682,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 decoration: BoxDecoration(
                   color: surfaceContainer,
                   borderRadius: BorderRadius.circular(4),
-                  
                 ),
                 child: Icon(icon, size: 18, color: iconColor),
               ),
@@ -682,7 +749,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 decoration: BoxDecoration(
                   color: surfaceContainer,
                   borderRadius: BorderRadius.circular(4),
-                  
                 ),
                 child: Icon(icon, size: 18, color: iconColor),
               ),

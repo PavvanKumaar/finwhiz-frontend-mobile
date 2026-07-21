@@ -1,21 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/intl.dart';
 
+import '../../core/providers/currency_provider.dart';
 import '../../core/providers/finance_provider.dart';
 import '../../shared/widgets/custom_app_bar.dart';
 import '../../shared/widgets/hover_scale_wrapper.dart';
 import '../../shared/utils.dart';
+import '../analytics/data/insights_api.dart';
 
-class BudgetScreen extends StatelessWidget {
+class BudgetScreen extends StatefulWidget {
   const BudgetScreen({super.key});
+
+  @override
+  State<BudgetScreen> createState() => _BudgetScreenState();
+}
+
+class _BudgetScreenState extends State<BudgetScreen> {
+  final _insightsApi = InsightsApi();
+  String? _aiInsight;
+  bool _isLoadingInsight = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadInsight();
+  }
+
+  Future<void> _loadInsight() async {
+    setState(() => _isLoadingInsight = true);
+    try {
+      final insight = await _insightsApi.getLatestInsight();
+      if (mounted) setState(() => _aiInsight = insight);
+    } catch (_) {
+      // Treated as "no insight available yet" — same as Analytics.
+    } finally {
+      if (mounted) setState(() => _isLoadingInsight = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<FinanceProvider>(context);
-    final currencyFormat = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
+    final currencyFormat = context.watch<CurrencyProvider>().numberFormat;
     final theme = Theme.of(context);
+
+    final totalBudget = provider.budgets.fold(0.0, (sum, b) => sum + b.total);
+    final totalSpent = provider.budgets.fold(0.0, (sum, b) => sum + b.spent);
+    final remaining = totalBudget - totalSpent;
+    final spentRatio = totalBudget == 0 ? 0.0 : (totalSpent / totalBudget).clamp(0.0, 1.0);
+    final healthScore = totalBudget == 0 ? 100 : (100 - spentRatio * 100).round();
 
     return Scaffold(
       appBar: const CustomAppBar(
@@ -34,7 +68,7 @@ class BudgetScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.3),
                   borderRadius: BorderRadius.circular(16),
-                  
+
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,8 +98,10 @@ class BudgetScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text('\$', style: GoogleFonts.inter(fontSize: 20, color: theme.colorScheme.onSurfaceVariant)),
-                        Text('5,000.00', style: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface, letterSpacing: -0.5)),
+                        Text(
+                          currencyFormat.format(totalBudget),
+                          style: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface, letterSpacing: -0.5),
+                        ),
                       ],
                     ),
                   ],
@@ -82,7 +118,7 @@ class BudgetScreen extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: theme.colorScheme.surface,
                         borderRadius: BorderRadius.circular(16),
-                        
+
                         boxShadow: [
                           BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 4, offset: const Offset(0, 2))
                         ],
@@ -98,13 +134,13 @@ class BudgetScreen extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 8),
-                          Text('\$3,759.50', style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface)),
+                          Text(currencyFormat.format(totalSpent), style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface)),
                           const SizedBox(height: 8),
                           Row(
                             children: [
                               Container(width: 6, height: 6, decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle)),
                               const SizedBox(width: 4),
-                              Text('75.1% of Total', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.grey)),
+                              Text('${(spentRatio * 100).toStringAsFixed(1)}% of Total', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.grey)),
                             ],
                           ),
                         ],
@@ -120,7 +156,7 @@ class BudgetScreen extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: theme.colorScheme.surface,
                         borderRadius: BorderRadius.circular(16),
-                        
+
                         boxShadow: [
                           BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 4, offset: const Offset(0, 2))
                         ],
@@ -136,7 +172,7 @@ class BudgetScreen extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 8),
-                          Text('\$1,240.50', style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF006B5F))),
+                          Text(currencyFormat.format(remaining), style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF006B5F))),
                           const SizedBox(height: 8),
                           Row(
                             children: [
@@ -154,7 +190,7 @@ class BudgetScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
 
-            // Functional AI Insights (Data-Driven)
+            // AI Insights (data_mining), same source as Analytics
             HoverScaleWrapper(
               child: Container(
                 width: double.infinity,
@@ -162,7 +198,7 @@ class BudgetScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surface,
                   borderRadius: BorderRadius.circular(16),
-                  
+
                   boxShadow: [
                     BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 4, offset: const Offset(0, 2))
                   ],
@@ -183,7 +219,7 @@ class BudgetScreen extends StatelessWidget {
                         RichText(
                           text: TextSpan(
                             children: [
-                              TextSpan(text: '84', style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF006B5F))),
+                              TextSpan(text: '$healthScore', style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF006B5F))),
                               TextSpan(text: '/100', style: GoogleFonts.inter(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
                             ],
                           ),
@@ -214,8 +250,14 @@ class BudgetScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
-                      onPressed: () => showComingSoonSnackBar(context),
-                      icon: const Icon(Icons.auto_awesome, size: 16),
+                      onPressed: _isLoadingInsight ? null : _loadInsight,
+                      icon: _isLoadingInsight
+                          ? SizedBox(
+                              height: 14,
+                              width: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: theme.primaryColor),
+                            )
+                          : const Icon(Icons.auto_awesome, size: 16),
                       label: Text('INSIGHTS', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: theme.colorScheme.surfaceContainerHighest.withOpacity(0.3),
@@ -225,35 +267,31 @@ class BudgetScreen extends StatelessWidget {
                         side: BorderSide(color: theme.colorScheme.outlineVariant),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.red.withOpacity(0.05),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.red.withOpacity(0.2)),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(Icons.warning, size: 18, color: Colors.red),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: RichText(
-                              text: TextSpan(
-                                style: GoogleFonts.inter(fontSize: 11, color: theme.colorScheme.onSurfaceVariant, height: 1.4),
-                                children: [
-                                  TextSpan(text: 'Predictive Insight: ', style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface)),
-                                  TextSpan(text: 'Dining Out is projected to exceed limit by '),
-                                  TextSpan(text: '\$45.00', style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: Colors.red)),
-                                  TextSpan(text: ' by month-end.'),
-                                ],
+                    if (!_isLoadingInsight) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: theme.primaryColor.withOpacity(0.05),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: theme.primaryColor.withOpacity(0.2)),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.auto_awesome, size: 18, color: theme.primaryColor),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _aiInsight ??
+                                    'Not enough data yet — insights appear once spending analysis has run.',
+                                style: GoogleFonts.inter(fontSize: 12, color: theme.colorScheme.onSurfaceVariant, height: 1.4),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

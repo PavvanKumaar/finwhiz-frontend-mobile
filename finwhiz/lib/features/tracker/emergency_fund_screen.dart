@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/models/tracker_models.dart';
+import '../../core/providers/currency_provider.dart';
 import '../../core/providers/tracker_provider.dart';
 
 class EmergencyFundScreen extends StatelessWidget {
@@ -13,7 +14,7 @@ class EmergencyFundScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final tracker  = Provider.of<TrackerProvider>(context);
     final fund     = tracker.emergencyFund;
-    final currency = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
+    final currency = context.watch<CurrencyProvider>().numberFormat;
 
     return Scaffold(
       backgroundColor: TrackerColors.background,
@@ -46,7 +47,9 @@ class EmergencyFundScreen extends StatelessWidget {
           child: Divider(height: 1, color: TrackerColors.outlineVariant),
         ),
       ),
-      body: SingleChildScrollView(
+      body: tracker.isLoading && fund.totalSaved == 0 && fund.contributions.isEmpty
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

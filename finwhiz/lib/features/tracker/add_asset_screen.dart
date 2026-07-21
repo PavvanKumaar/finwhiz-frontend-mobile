@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 import '../../core/models/tracker_models.dart';
 import '../../core/providers/tracker_provider.dart';
 
+/// Only [AssetType.stock] and [AssetType.fixedDeposit] have a matching
+/// backend model — crypto/property/bonds have no backend endpoint, so
+/// those stay local-only entries for this session (flagged in the UI).
 class AddAssetScreen extends StatefulWidget {
   const AddAssetScreen({super.key});
 
@@ -16,14 +19,32 @@ class _AddAssetScreenState extends State<AddAssetScreen> {
   final _nameCtrl        = TextEditingController();
   final _valueCtrl       = TextEditingController();
   final _institutionCtrl = TextEditingController();
+
+  // Stock-only fields
+  final _symbolCtrl    = TextEditingController();
+  final _quantityCtrl  = TextEditingController();
+  final _buyPriceCtrl  = TextEditingController();
+
+  // Fixed-deposit-only fields
+  final _interestRateCtrl  = TextEditingController();
+  final _tenureMonthsCtrl  = TextEditingController();
+  final _maturityAmountCtrl = TextEditingController();
+
   AssetType _selectedType = AssetType.stock;
   DateTime? _maturityDate;
+  bool _isSaving = false;
 
   @override
   void dispose() {
     _nameCtrl.dispose();
     _valueCtrl.dispose();
     _institutionCtrl.dispose();
+    _symbolCtrl.dispose();
+    _quantityCtrl.dispose();
+    _buyPriceCtrl.dispose();
+    _interestRateCtrl.dispose();
+    _tenureMonthsCtrl.dispose();
+    _maturityAmountCtrl.dispose();
     super.dispose();
   }
 
@@ -46,36 +67,66 @@ class _AddAssetScreenState extends State<AddAssetScreen> {
     if (picked != null) setState(() => _maturityDate = picked);
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final value = double.tryParse(_valueCtrl.text.trim());
-    if (value == null || value < 0) {
+    final tracker = Provider.of<TrackerProvider>(context, listen: false);
+    setState(() => _isSaving = true);
+    try {
+      switch (_selectedType) {
+        case AssetType.stock:
+          await tracker.addStockAsset(
+            symbol: _symbolCtrl.text.trim().toUpperCase(),
+            name: _nameCtrl.text.trim(),
+            quantity: double.parse(_quantityCtrl.text.trim()),
+            buyPrice: double.parse(_buyPriceCtrl.text.trim()),
+            sector: _institutionCtrl.text.trim(),
+          );
+          break;
+        case AssetType.fixedDeposit:
+          if (_maturityDate == null) {
+            throw Exception('Select a maturity date.');
+          }
+          await tracker.addFdAsset(
+            bankName: _institutionCtrl.text.trim().isEmpty
+                ? _nameCtrl.text.trim()
+                : _institutionCtrl.text.trim(),
+            principalAmount: double.parse(_valueCtrl.text.trim()),
+            interestRate: double.parse(_interestRateCtrl.text.trim()),
+            tenureMonths: int.parse(_tenureMonthsCtrl.text.trim()),
+            maturityDate: _maturityDate!,
+            maturityAmount: double.parse(_maturityAmountCtrl.text.trim()),
+          );
+          break;
+        case AssetType.crypto:
+        case AssetType.property:
+        case AssetType.bonds:
+          tracker.addLocalAsset(AssetModel(
+            id: DateTime.now().millisecondsSinceEpoch.toString(),
+            name: _nameCtrl.text.trim(),
+            type: _selectedType,
+            currentValue: double.parse(_valueCtrl.text.trim()),
+            institution: _institutionCtrl.text.trim(),
+            changePercent: 0.0,
+          ));
+          break;
+      }
+
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid current value.')),
+        SnackBar(
+          content: Text('${_nameCtrl.text.trim()} added to portfolio!'),
+          backgroundColor: TrackerColors.secondary,
+        ),
       );
-      return;
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
-
-    final asset = AssetModel(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      name: _nameCtrl.text.trim(),
-      type: _selectedType,
-      currentValue: value,
-      institution: _institutionCtrl.text.trim(),
-      changePercent: 0.0,
-      maturityDate: _maturityDate,
-    );
-
-    Provider.of<TrackerProvider>(context, listen: false).addAsset(asset);
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${asset.name} added to portfolio!'),
-        backgroundColor: TrackerColors.secondary,
-      ),
-    );
-    Navigator.of(context).pop();
   }
 
   @override
@@ -152,11 +203,13 @@ class _AddAssetScreenState extends State<AddAssetScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Asset Name
-                    _FieldLabel('Asset Name'),
+                    _FieldLabel(_selectedType == AssetType.stock ? 'Stock Name' : 'Asset Name'),
                     const SizedBox(height: 6),
                     _InputField(
                       controller: _nameCtrl,
-                      hint: 'e.g., Apple Inc. Stocks',
+                      hint: _selectedType == AssetType.stock
+                          ? 'e.g., Apple Inc.'
+                          : 'e.g., Apple Inc. Stocks',
                       validator: (v) =>
                       (v == null || v.trim().isEmpty)
                           ? 'Enter asset name'
@@ -164,64 +217,160 @@ class _AddAssetScreenState extends State<AddAssetScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Asset Type + Current Value (side by side)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _FieldLabel('Asset Type'),
-                              const SizedBox(height: 6),
-                              _TypeDropdown(
-                                value: _selectedType,
-                                onChanged: (t) =>
-                                    setState(() => _selectedType = t!),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _FieldLabel('Current Value (\$)'),
-                              const SizedBox(height: 6),
-                              _InputField(
-                                controller: _valueCtrl,
-                                hint: '0.00',
-                                keyboardType:
-                                const TextInputType.numberWithOptions(
-                                    decimal: true),
-                                validator: (v) {
-                                  if (v == null || v.trim().isEmpty) {
-                                    return 'Enter value';
-                                  }
-                                  if (double.tryParse(v.trim()) == null) {
-                                    return 'Invalid number';
-                                  }
-                                  return null;
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Institution
-                    _FieldLabel('Institution'),
+                    // Asset Type
+                    _FieldLabel('Asset Type'),
                     const SizedBox(height: 6),
-                    _InputField(
-                      controller: _institutionCtrl,
-                      hint: 'e.g., J.P. Morgan',
+                    _TypeDropdown(
+                      value: _selectedType,
+                      onChanged: (t) => setState(() => _selectedType = t!),
                     ),
+                    if (_selectedType != AssetType.stock &&
+                        _selectedType != AssetType.fixedDeposit) ...[
+                      const SizedBox(height: 4),
+                      const Text(
+                        'This type isn\'t backed by the server yet — it will '
+                        'only be kept for this session.',
+                        style: TextStyle(fontSize: 11, color: TrackerColors.onSurfaceVariant),
+                      ),
+                    ],
                     const SizedBox(height: 16),
 
-                    // Maturity Date (only for FD)
+                    if (_selectedType == AssetType.stock) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _FieldLabel('Ticker Symbol'),
+                                const SizedBox(height: 6),
+                                _InputField(
+                                  controller: _symbolCtrl,
+                                  hint: 'e.g., AAPL',
+                                  validator: (v) =>
+                                      (v == null || v.trim().isEmpty) ? 'Required' : null,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _FieldLabel('Sector'),
+                                const SizedBox(height: 6),
+                                _InputField(controller: _institutionCtrl, hint: 'e.g., Tech'),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _FieldLabel('Quantity'),
+                                const SizedBox(height: 6),
+                                _InputField(
+                                  controller: _quantityCtrl,
+                                  hint: '0',
+                                  keyboardType: TextInputType.number,
+                                  validator: _requiredNumberValidator,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _FieldLabel('Buy Price (\$)'),
+                                const SizedBox(height: 6),
+                                _InputField(
+                                  controller: _buyPriceCtrl,
+                                  hint: '0.00',
+                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                  validator: _requiredNumberValidator,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                    ] else ...[
+                      _FieldLabel(_selectedType == AssetType.fixedDeposit
+                          ? 'Principal Amount (\$)'
+                          : 'Current Value (\$)'),
+                      const SizedBox(height: 6),
+                      _InputField(
+                        controller: _valueCtrl,
+                        hint: '0.00',
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        validator: _requiredNumberValidator,
+                      ),
+                      const SizedBox(height: 16),
+                      _FieldLabel('Institution'),
+                      const SizedBox(height: 6),
+                      _InputField(
+                        controller: _institutionCtrl,
+                        hint: 'e.g., J.P. Morgan',
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+
+                    // Fixed-deposit-only fields
                     if (_selectedType == AssetType.fixedDeposit) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _FieldLabel('Interest Rate (%)'),
+                                const SizedBox(height: 6),
+                                _InputField(
+                                  controller: _interestRateCtrl,
+                                  hint: '0.0',
+                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                  validator: _requiredNumberValidator,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _FieldLabel('Tenure (Months)'),
+                                const SizedBox(height: 6),
+                                _InputField(
+                                  controller: _tenureMonthsCtrl,
+                                  hint: '12',
+                                  keyboardType: TextInputType.number,
+                                  validator: _requiredNumberValidator,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      _FieldLabel('Maturity Amount (\$)'),
+                      const SizedBox(height: 6),
+                      _InputField(
+                        controller: _maturityAmountCtrl,
+                        hint: '0.00',
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        validator: _requiredNumberValidator,
+                      ),
+                      const SizedBox(height: 16),
                       _FieldLabel('Maturity Date'),
                       const SizedBox(height: 6),
                       GestureDetector(
@@ -268,15 +417,23 @@ class _AddAssetScreenState extends State<AddAssetScreen> {
                       width: double.infinity,
                       height: 52,
                       child: ElevatedButton.icon(
-                        onPressed: _submit,
-                        icon: const Text(
-                          'Add to Portfolio',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        label: const Icon(Icons.arrow_forward, size: 18),
+                        onPressed: _isSaving ? null : _submit,
+                        icon: _isSaving
+                            ? const SizedBox(
+                                height: 18,
+                                width: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Text(
+                                'Add to Portfolio',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                        label: _isSaving
+                            ? const SizedBox.shrink()
+                            : const Icon(Icons.arrow_forward, size: 18),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: TrackerColors.primaryContainer,
                           foregroundColor: Colors.white,
@@ -295,6 +452,12 @@ class _AddAssetScreenState extends State<AddAssetScreen> {
         ),
       ),
     );
+  }
+
+  String? _requiredNumberValidator(String? v) {
+    if (v == null || v.trim().isEmpty) return 'Required';
+    if (double.tryParse(v.trim()) == null) return 'Invalid number';
+    return null;
   }
 }
 

@@ -111,6 +111,42 @@ class LoanModel {
 
   /// Days until / since next due date
   int get daysUntilDue => nextDueDate.difference(DateTime.now()).inDays;
+
+  /// The backend has no per-month "paid this cycle" flag and no
+  /// `institution`/display `loanId` fields — `institution` is repurposed to
+  /// show the loan `status`, `loanId` is synthesized from the numeric id,
+  /// and `termPaid`/`nextDueDate` are estimated from `remaining_balance`
+  /// since the backend doesn't return months-paid directly.
+  factory LoanModel.fromJson(Map<String, dynamic> json) {
+    final totalLoan = (json['principal_amount'] as num).toDouble();
+    final termTotal = json['tenure_months'] as int;
+    final remainingBalance =
+        (json['remaining_balance'] as num?)?.toDouble() ?? totalLoan;
+    final startDate = DateTime.parse(json['start_date'] as String);
+    final termPaid = totalLoan > 0
+        ? (((totalLoan - remainingBalance) / totalLoan) * termTotal)
+            .round()
+            .clamp(0, termTotal)
+        : 0;
+    final nextDueDate =
+        DateTime(startDate.year, startDate.month + termPaid + 1, startDate.day);
+
+    return LoanModel(
+      id: json['id'].toString(),
+      name: json['loan_name'] as String,
+      institution: (json['status'] as String?)?.toUpperCase() ?? '',
+      loanId: '#${json['id']}',
+      emiAmount: (json['emi_amount'] as num).toDouble(),
+      remainingBalance: remainingBalance,
+      totalLoan: totalLoan,
+      interestRate: (json['interest_rate'] as num).toDouble(),
+      termPaid: termPaid,
+      termTotal: termTotal,
+      nextDueDate: nextDueDate,
+      isPaid: false,
+      icon: Icons.account_balance,
+    );
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -130,6 +166,20 @@ class ContributionModel {
     required this.date,
     required this.icon,
   });
+
+  /// The backend stores a `notes` field, not a "source" — `notes` becomes
+  /// the display source, and `icon` (not backend-persisted) is a fixed
+  /// default.
+  factory ContributionModel.fromJson(Map<String, dynamic> json) {
+    final notes = json['notes'] as String?;
+    return ContributionModel(
+      id: json['id'].toString(),
+      source: (notes != null && notes.isNotEmpty) ? notes : 'Contribution',
+      amount: (json['amount'] as num).toDouble(),
+      date: DateTime.parse(json['contribution_date'] as String),
+      icon: Icons.account_balance_wallet_outlined,
+    );
+  }
 }
 
 class EmergencyFundModel {
@@ -145,13 +195,32 @@ class EmergencyFundModel {
     required this.contributions,
   });
 
-  double get progressRatio  => (totalSaved / targetAmount).clamp(0.0, 1.0);
+  double get progressRatio  => targetAmount > 0 ? (totalSaved / targetAmount).clamp(0.0, 1.0) : 0.0;
   double get monthsCovered  => monthlyExpense > 0 ? totalSaved / monthlyExpense : 0;
   double get amountLeft     => (targetAmount - totalSaved).clamp(0, double.infinity);
   double get growthPercent  {
     // Simplified: assume base was ~15 % of target
     final base = targetAmount * 0.15;
     return base > 0 ? ((totalSaved - base) / base * 100) : 0;
+  }
+
+  static const empty = EmergencyFundModel(
+    totalSaved: 0,
+    targetAmount: 0,
+    monthlyExpense: 0,
+    contributions: [],
+  );
+
+  factory EmergencyFundModel.fromJson(
+    Map<String, dynamic> fundJson,
+    List<ContributionModel> contributions,
+  ) {
+    return EmergencyFundModel(
+      totalSaved: (fundJson['current_amount'] as num).toDouble(),
+      targetAmount: (fundJson['target_amount'] as num).toDouble(),
+      monthlyExpense: (fundJson['monthly_expense'] as num).toDouble(),
+      contributions: contributions,
+    );
   }
 }
 
@@ -168,6 +237,12 @@ class AssetModel {
   final DateTime? maturityDate;
   final String?   ticker;
   final int?      units;
+  // Stock-only, needed to submit a sell order (backend has no route that
+  // returns holding_id except this one, and no fractional-share display
+  // beyond the rounded `units` above).
+  final int?      holdingId;
+  final double?   quantity;
+  final double?   currentPrice;
 
   const AssetModel({
     required this.id,
@@ -179,23 +254,45 @@ class AssetModel {
     this.maturityDate,
     this.ticker,
     this.units,
+    this.holdingId,
+    this.quantity,
+    this.currentPrice,
   });
-}
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Placeholder stock-API service
-// ─────────────────────────────────────────────────────────────────────────────
-class StockApiService {
-  StockApiService._();
+  /// From `/stock/performance`'s `holdings` array. That endpoint (rather
+  /// than `/stock/portfolio`) is used because it returns quantity/price
+  /// data in one call without needing to know a `portfolio_id` up front.
+  factory AssetModel.fromStockPerformanceJson(Map<String, dynamic> json) {
+    final avgBuyPrice = (json['avg_buy_price'] as num).toDouble();
+    final currentPrice = (json['current_price'] as num).toDouble();
+    final quantity = (json['quantity'] as num).toDouble();
+    return AssetModel(
+      id: 'stock_${json['symbol']}',
+      name: json['stock_name'] as String,
+      type: AssetType.stock,
+      currentValue: (json['current_value'] as num?)?.toDouble() ?? quantity * currentPrice,
+      institution: '',
+      changePercent: (json['gain_loss_pct'] as num?)?.toDouble() ??
+          (avgBuyPrice > 0 ? ((currentPrice - avgBuyPrice) / avgBuyPrice * 100) : 0),
+      ticker: json['symbol'] as String?,
+      units: quantity.round(),
+      holdingId: json['holding_id'] as int?,
+      quantity: quantity,
+      currentPrice: currentPrice,
+    );
+  }
 
-  /// Simulates a network call; swap for real API later.
-  static Future<Map<String, double>> fetchPrices(List<String> tickers) async {
-    await Future.delayed(const Duration(milliseconds: 800));
-    return {
-      'AAPL': 189.5,
-      'GOOGL': 175.2,
-      'MSFT': 415.8,
-      'BTC':  67300.0,
-    };
+  factory AssetModel.fromFdJson(Map<String, dynamic> json) {
+    final principal = (json['principal_amount'] as num).toDouble();
+    final maturityAmount = (json['maturity_amount'] as num).toDouble();
+    return AssetModel(
+      id: 'fd_${json['id']}',
+      name: '${json['bank_name']} Fixed Deposit',
+      type: AssetType.fixedDeposit,
+      currentValue: principal,
+      institution: json['bank_name'] as String,
+      changePercent: principal > 0 ? ((maturityAmount - principal) / principal * 100) : 0,
+      maturityDate: DateTime.parse(json['maturity_date'] as String),
+    );
   }
 }

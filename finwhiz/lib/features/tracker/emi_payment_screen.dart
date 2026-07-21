@@ -3,8 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/models/tracker_models.dart';
+import '../../core/providers/currency_provider.dart';
 import '../../core/providers/tracker_provider.dart';
-import '../../shared/utils.dart';
 import 'package:go_router/go_router.dart';
 class EmiPaymentScreen extends StatelessWidget {
   const EmiPaymentScreen({super.key});
@@ -12,7 +12,7 @@ class EmiPaymentScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tracker  = Provider.of<TrackerProvider>(context);
-    final currency = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
+    final currency = context.watch<CurrencyProvider>().numberFormat;
 
     // Payment progress: average of all loans' term progress
     final avgProgress = tracker.loans.isEmpty
@@ -50,7 +50,9 @@ class EmiPaymentScreen extends StatelessWidget {
           ),
         ),
       ),
-      body: SingleChildScrollView(
+      body: tracker.isLoading && tracker.loans.isEmpty
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -383,8 +385,28 @@ class _LoanCard extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: () => _showPayDialog(context, loan),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: TrackerColors.primary,
+                side: const BorderSide(color: TrackerColors.primary),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              child: const Text('PAY NOW', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
+            ),
+          ),
         ],
       ),
+    );
+  }
+
+  void _showPayDialog(BuildContext context, LoanModel loan) {
+    showDialog(
+      context: context,
+      builder: (_) => _PayLoanDialog(loan: loan),
     );
   }
 
@@ -425,5 +447,90 @@ class _StatChip extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+class _PayLoanDialog extends StatefulWidget {
+  final LoanModel loan;
+
+  const _PayLoanDialog({required this.loan});
+
+  @override
+  State<_PayLoanDialog> createState() => _PayLoanDialogState();
+}
+
+class _PayLoanDialogState extends State<_PayLoanDialog> {
+  late final _amountController =
+      TextEditingController(text: widget.loan.emiAmount.toStringAsFixed(2));
+  bool _isSaving = false;
+  String? _error;
+
+  Future<void> _submit() async {
+    final amount = double.tryParse(_amountController.text.trim());
+    if (amount == null || amount <= 0) {
+      setState(() => _error = 'Enter a valid amount.');
+      return;
+    }
+    setState(() {
+      _error = null;
+      _isSaving = true;
+    });
+    try {
+      await Provider.of<TrackerProvider>(context, listen: false)
+          .payLoan(widget.loan.id, amount);
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Pay ${widget.loan.name}'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _amountController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Amount',
+              prefixIcon: Icon(Icons.attach_money),
+            ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _isSaving ? null : _submit,
+          child: _isSaving
+              ? const SizedBox(
+                  height: 16,
+                  width: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Pay'),
+        ),
+      ],
+    );
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    super.dispose();
   }
 }
