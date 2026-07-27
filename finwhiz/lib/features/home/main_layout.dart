@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
-import '../../core/providers/finance_provider.dart';
 import '../ai_assistant/ai_assistant_screen.dart';
 import 'home_screen.dart';
 import '../tracker/tracker_screen.dart';

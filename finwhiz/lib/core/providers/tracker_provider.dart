@@ -1,163 +1,205 @@
 import 'package:flutter/material.dart';
-import '../../core/models/tracker_models.dart';
+
+import '../../features/tracker/data/emergency_fund_api.dart';
+import '../../features/tracker/data/fd_api.dart';
+import '../../features/tracker/data/loan_api.dart';
+import '../../features/tracker/data/stock_api.dart';
+import '../models/tracker_models.dart';
 
 class TrackerProvider extends ChangeNotifier {
-  TrackerProvider() {
-    _initDummyData();
-  }
+  TrackerProvider({
+    LoanApi? loanApi,
+    EmergencyFundApi? emergencyFundApi,
+    StockApi? stockApi,
+    FdApi? fdApi,
+  })  : _loanApi = loanApi ?? LoanApi(),
+        _emergencyFundApi = emergencyFundApi ?? EmergencyFundApi(),
+        _stockApi = stockApi ?? StockApi(),
+        _fdApi = fdApi ?? FdApi();
+
+  final LoanApi _loanApi;
+  final EmergencyFundApi _emergencyFundApi;
+  final StockApi _stockApi;
+  final FdApi _fdApi;
+
+  bool _isLoading = false;
+  String? _errorMessage;
+  int? _defaultPortfolioId;
+
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
 
   // ── Loans ──────────────────────────────────────────────────────────────────
-  late List<LoanModel> _loans;
+  List<LoanModel> _loans = [];
 
   List<LoanModel> get loans => List.unmodifiable(_loans);
 
-  double get totalOutstanding =>
-      _loans.fold(0.0, (s, l) => s + l.remainingBalance);
+  double get totalOutstanding => _loans.fold(0.0, (s, l) => s + l.remainingBalance);
 
   double get totalMonthlyEmi =>
       _loans.where((l) => !l.isPaid).fold(0.0, (s, l) => s + l.emiAmount);
 
-  // ── Emergency Fund ─────────────────────────────────────────────────────────
-  late EmergencyFundModel _emergencyFund;
-
-  EmergencyFundModel get emergencyFund => _emergencyFund;
-
-  void addEmergencyContribution(double amount, String source) {
-    final updated = List<ContributionModel>.from(_emergencyFund.contributions)
-      ..insert(
-        0,
-        ContributionModel(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          source: source.isEmpty ? 'Manual Deposit' : source,
-          amount: amount,
-          date: DateTime.now(),
-          icon: Icons.account_balance_wallet,
-        ),
-      );
-    _emergencyFund = EmergencyFundModel(
-      totalSaved: _emergencyFund.totalSaved + amount,
-      targetAmount: _emergencyFund.targetAmount,
-      monthlyExpense: _emergencyFund.monthlyExpense,
-      contributions: updated,
+  Future<void> addLoan({
+    required String loanName,
+    required double principalAmount,
+    required double interestRate,
+    required int tenureMonths,
+    required double emiAmount,
+    required DateTime startDate,
+  }) async {
+    final endDate = DateTime(startDate.year, startDate.month + tenureMonths, startDate.day);
+    final loan = await _loanApi.createLoan(
+      loanName: loanName,
+      principalAmount: principalAmount,
+      interestRate: interestRate,
+      tenureMonths: tenureMonths,
+      emiAmount: emiAmount,
+      startDate: startDate,
+      endDate: endDate,
     );
-    notifyListeners();
-  }
-
-  // ── Assets ─────────────────────────────────────────────────────────────────
-  late List<AssetModel> _assets;
-
-  List<AssetModel> get assets => List.unmodifiable(_assets);
-
-  double get totalPortfolio =>
-      _assets.fold(0.0, (s, a) => s + a.currentValue);
-
-  void addAsset(AssetModel asset) {
-    _assets = [..._assets, asset];
-    notifyListeners();
-  }
-
-  void addLoan(LoanModel loan) {
     _loans = [..._loans, loan];
     notifyListeners();
   }
-  // Weekly chart data (Mon→Sun relative values 0-1)
+
+  Future<void> payLoan(String loanId, double amountPaid) async {
+    await _loanApi.payLoan(loanId: int.parse(loanId), amountPaid: amountPaid);
+    await _loadLoans();
+    notifyListeners();
+  }
+
+  // ── Emergency Fund ─────────────────────────────────────────────────────────
+  EmergencyFundModel _emergencyFund = EmergencyFundModel.empty;
+
+  EmergencyFundModel get emergencyFund => _emergencyFund;
+
+  Future<void> addEmergencyContribution(double amount, String source) async {
+    await _emergencyFundApi.addContribution(amount: amount, notes: source);
+    await _loadEmergencyFund();
+    notifyListeners();
+  }
+
+  // ── Assets (stock + FD from the backend; crypto/property/bonds local-only,
+  //    since the backend has no matching endpoints for those types) ─────────
+  List<AssetModel> _remoteAssets = [];
+  final List<AssetModel> _localAssets = [];
+
+  List<AssetModel> get assets => List.unmodifiable([..._remoteAssets, ..._localAssets]);
+
+  double get totalPortfolio => assets.fold(0.0, (s, a) => s + a.currentValue);
+
+  /// Crypto/property/bonds have no backend model — kept in memory only for
+  /// this session.
+  void addLocalAsset(AssetModel asset) {
+    _localAssets.add(asset);
+    notifyListeners();
+  }
+
+  Future<void> addStockAsset({
+    required String symbol,
+    required String name,
+    required double quantity,
+    required double buyPrice,
+    String? sector,
+  }) async {
+    _defaultPortfolioId ??= await _stockApi.ensureDefaultPortfolio();
+    await _stockApi.buy(
+      portfolioId: _defaultPortfolioId!,
+      stockSymbol: symbol,
+      stockName: name,
+      quantity: quantity,
+      buyPrice: buyPrice,
+      sector: sector,
+    );
+    await _loadStocks();
+    notifyListeners();
+  }
+
+  Future<void> sellStock({
+    required int holdingId,
+    required double quantity,
+    required double sellPrice,
+  }) async {
+    await _stockApi.sell(holdingId: holdingId, quantity: quantity, sellPrice: sellPrice);
+    await _loadStocks();
+    notifyListeners();
+  }
+
+  Future<void> addFdAsset({
+    required String bankName,
+    required double principalAmount,
+    required double interestRate,
+    required int tenureMonths,
+    required DateTime maturityDate,
+    required double maturityAmount,
+  }) async {
+    await _fdApi.createFd(
+      bankName: bankName,
+      principalAmount: principalAmount,
+      interestRate: interestRate,
+      tenureMonths: tenureMonths,
+      startDate: DateTime.now(),
+      maturityDate: maturityDate,
+      maturityAmount: maturityAmount,
+    );
+    await _loadFds();
+    notifyListeners();
+  }
+
+  // Weekly chart data (Mon→Sun relative values 0-1) — decorative, no
+  // backend time-series endpoint backs this.
   final List<double> weeklyData = [0.42, 0.60, 0.50, 0.78, 1.00, 0.68, 0.44];
 
-  // ── Init ───────────────────────────────────────────────────────────────────
-  void _initDummyData() {
-    final now = DateTime.now();
+  // ── Load ───────────────────────────────────────────────────────────────────
+  Future<void> loadAll() async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      await Future.wait([
+        _loadLoans(),
+        _loadEmergencyFund(),
+        _loadStocks(),
+        _loadFds(),
+      ]);
+    } catch (e) {
+      _errorMessage = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
 
-    _loans = [
-      LoanModel(
-        id: '1',
-        name: 'Home Mortgage',
-        institution: 'Federal Reserve',
-        loanId: '#MTG-012',
-        emiAmount: 1250.00,
-        remainingBalance: 184000,
-        totalLoan: 250000,
-        interestRate: 4.2,
-        termPaid: 15,
-        termTotal: 360,
-        nextDueDate: now.add(const Duration(days: 3)),
-        isPaid: false,
-        icon: Icons.home_outlined,
-      ),
-      LoanModel(
-        id: '2',
-        name: 'Vehicle Loan',
-        institution: 'AutoCredit Corp',
-        loanId: '#VTL-141',
-        emiAmount: 450.00,
-        remainingBalance: 12200,
-        totalLoan: 20000,
-        interestRate: 6.5,
-        termPaid: 24,
-        termTotal: 60,
-        nextDueDate: now.subtract(const Duration(days: 1)),
-        isPaid: true,
-        icon: Icons.directions_car_outlined,
-      ),
-    ];
+  Future<void> _loadLoans() async {
+    _loans = await _loanApi.getLoans();
+  }
 
-    _emergencyFund = EmergencyFundModel(
-      totalSaved: 29250,
-      targetAmount: 35000,
+  Future<void> _loadEmergencyFund() async {
+    final fund = await _emergencyFundApi.getFund();
+    if (fund != null) {
+      _emergencyFund = fund;
+      return;
+    }
+    // No fund yet — seed a starter goal so contributions have somewhere to
+    // go, since the app has no separate "set up your goal" screen.
+    _emergencyFund = await _emergencyFundApi.createFund(
+      targetAmount: 10000,
       monthlyExpense: 2000,
-      contributions: [
-        ContributionModel(
-          id: '1',
-          source: 'Salary Auto-Pay',
-          amount: 1200,
-          date: DateTime(2023, 10, 1),
-          icon: Icons.account_balance_outlined,
-        ),
-        ContributionModel(
-          id: '2',
-          source: 'Stock Dividend',
-          amount: 450,
-          date: DateTime(2023, 10, 12),
-          icon: Icons.show_chart,
-        ),
-        ContributionModel(
-          id: '3',
-          source: 'Manual Deposit',
-          amount: 2000,
-          date: DateTime(2023, 8, 30),
-          icon: Icons.account_balance_wallet_outlined,
-        ),
-      ],
     );
+  }
 
-    _assets = [
-      AssetModel(
-        id: '1',
-        name: 'AAPL Stock',
-        type: AssetType.stock,
-        currentValue: 45230,
-        institution: 'J.P. Morgan',
-        changePercent: 3.4,
-        ticker: 'AAPL',
-        units: 240,
-      ),
-      AssetModel(
-        id: '2',
-        name: 'Chase Fixed Deposit',
-        type: AssetType.fixedDeposit,
-        currentValue: 50000,
-        institution: 'Chase Bank',
-        changePercent: 5.0,
-        maturityDate: DateTime(2025, 12, 1),
-      ),
-      AssetModel(
-        id: '3',
-        name: 'Crypto Portfolio',
-        type: AssetType.crypto,
-        currentValue: 29362,
-        institution: 'Coinbase',
-        changePercent: -1.2,
-        ticker: 'BTC/ETH',
-      ),
+  Future<void> _loadStocks() async {
+    final stocks = await _stockApi.getHoldingsPerformance();
+    _remoteAssets = [
+      ..._remoteAssets.where((a) => a.type != AssetType.stock),
+      ...stocks,
+    ];
+  }
+
+  Future<void> _loadFds() async {
+    final fds = await _fdApi.getFds();
+    _remoteAssets = [
+      ..._remoteAssets.where((a) => a.type != AssetType.fixedDeposit),
+      ...fds,
     ];
   }
 }

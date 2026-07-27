@@ -4,7 +4,21 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/providers/theme_provider.dart';
+
+import '../../core/models/transaction_model.dart';
+import '../../core/models/user_model.dart';
+import '../../core/providers/auth_provider.dart';
+import '../../core/providers/currency_provider.dart';
 import '../../core/providers/finance_provider.dart';
+import '../transactions/add_transaction_sheet.dart';
+
+String _greetingName(UserModel? user) {
+  final fullName = user?.fullName?.trim();
+  if (fullName != null && fullName.isNotEmpty) return fullName.split(' ').first;
+  final email = user?.email;
+  if (email != null && email.isNotEmpty) return email.split('@').first;
+  return 'there';
+}
 
 // Static tokens that never change between light/dark
 // (primary, success, error come from the theme; only kept here
@@ -28,10 +42,11 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<FinanceProvider>(context);
-    final currencyFormat = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
+    final greetingName = _greetingName(context.watch<AuthProvider>().currentUser);
+    final currencyFormat = context.watch<CurrencyProvider>().numberFormat;
 
     final double income = provider.recentTransactions
-        .where((tx) => tx.amount > 0)
+        .where((tx) => tx.debitCredit == 'credit')
         .fold(0.0, (sum, tx) => sum + tx.amount);
     final double expenses = provider.spentThisMonth;
 
@@ -40,15 +55,25 @@ class HomeScreen extends StatelessWidget {
     final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
 
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
+      backgroundColor: _FinWhizColors.background,
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _showAddTransaction(context),
+        child: const Icon(Icons.add),
+      ),
       body: SafeArea(
         child: Column(
           children: [
             _TopAppBar(
               onProfileTap: () => context.push('/profile'),
             ),
+            if (provider.isLoading && provider.recentTransactions.isEmpty)
+              const Expanded(child: Center(child: CircularProgressIndicator()))
+            else
             Expanded(
-              child: SingleChildScrollView(
+              child: RefreshIndicator(
+                onRefresh: () => provider.loadTransactions(),
+                child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,8 +91,8 @@ class HomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Dhakshi',
-                      style: TextStyle(
+                      greetingName,
+                      style: const TextStyle(
                         fontSize: 20,
                         height: 28 / 20,
                         fontWeight: FontWeight.w600,
@@ -164,11 +189,23 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ],
                 ),
+                ),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  void _showAddTransaction(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => const AddTransactionSheet(),
     );
   }
 }
@@ -644,16 +681,15 @@ class _SegmentButton extends StatelessWidget {
 // Transaction Tile
 // ─────────────────────────────────────────────────────────────────────────────
 class _TransactionTile extends StatelessWidget {
-  final dynamic tx;
+  final TransactionModel tx;
   final NumberFormat currencyFormat;
 
   const _TransactionTile({required this.tx, required this.currencyFormat});
 
   @override
   Widget build(BuildContext context) {
-    final theme    = Theme.of(context);
-    final isDark   = Provider.of<ThemeProvider>(context).isDarkMode;
-    final isPositive = tx.amount > 0;
+    final double amount = tx.signedAmount;
+    final bool isPositive = amount > 0;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -719,7 +755,7 @@ class _TransactionTile extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Text(
-            '${isPositive ? '+' : ''}${currencyFormat.format(tx.amount)}',
+            '${isPositive ? '+' : ''}${currencyFormat.format(amount)}',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,

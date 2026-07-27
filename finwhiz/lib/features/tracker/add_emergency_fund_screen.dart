@@ -16,6 +16,7 @@ class _AddEmergencyFundScreenState extends State<AddEmergencyFundScreen> {
   final _amountCtrl = TextEditingController();
   final _sourceCtrl = TextEditingController();
   DateTime _selectedDate = DateTime.now();
+  bool _isSaving = false;
 
   @override
   void dispose() {
@@ -46,7 +47,7 @@ class _AddEmergencyFundScreenState extends State<AddEmergencyFundScreen> {
     if (picked != null) setState(() => _selectedDate = picked);
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
     final amount = double.tryParse(_amountCtrl.text.trim());
@@ -57,17 +58,28 @@ class _AddEmergencyFundScreenState extends State<AddEmergencyFundScreen> {
       return;
     }
 
-    Provider.of<TrackerProvider>(context, listen: false)
-        .addEmergencyContribution(amount, _sourceCtrl.text.trim());
+    setState(() => _isSaving = true);
+    try {
+      await Provider.of<TrackerProvider>(context, listen: false)
+          .addEmergencyContribution(amount, _sourceCtrl.text.trim());
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-            '\$${amount.toStringAsFixed(2)} added to Emergency Fund!'),
-        backgroundColor: TrackerColors.secondary,
-      ),
-    );
-    Navigator.of(context).pop();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+              '\$${amount.toStringAsFixed(2)} added to Emergency Fund!'),
+          backgroundColor: TrackerColors.secondary,
+        ),
+      );
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   @override
@@ -289,7 +301,7 @@ class _AddEmergencyFundScreenState extends State<AddEmergencyFundScreen> {
                   width: double.infinity,
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: _submit,
+                    onPressed: _isSaving ? null : _submit,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TrackerColors.primary,
                       foregroundColor: Colors.white,
@@ -302,7 +314,13 @@ class _AddEmergencyFundScreenState extends State<AddEmergencyFundScreen> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    child: const Text('Record Entry'),
+                    child: _isSaving
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Text('Record Entry'),
                   ),
                 ),
               ],

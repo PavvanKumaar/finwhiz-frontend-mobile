@@ -4,8 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/models/tracker_models.dart';
+import '../../core/providers/currency_provider.dart';
 import '../../core/providers/tracker_provider.dart';
-import '../../shared/utils.dart';
 import '../../shared/widgets/custom_app_bar.dart';
 
 class TrackerScreen extends StatefulWidget {
@@ -21,7 +21,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
   @override
   Widget build(BuildContext context) {
     final tracker  = Provider.of<TrackerProvider>(context);
-    final currency = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
+    final currency = context.watch<CurrencyProvider>().numberFormat;
 
     return Scaffold(
       backgroundColor: TrackerColors.background,
@@ -49,7 +49,12 @@ class _TrackerScreenState extends State<TrackerScreen> {
           const SizedBox(width: 8),
         ],
       ),
-      body: SingleChildScrollView(
+      body: tracker.isLoading && tracker.loans.isEmpty && tracker.assets.isEmpty
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: () => tracker.loadAll(),
+              child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,7 +122,8 @@ class _TrackerScreenState extends State<TrackerScreen> {
             ),
           ],
         ),
-      ),
+              ),
+            ),
     );
   }
 }
@@ -383,8 +389,17 @@ class _AssetTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isPositive = asset.changePercent >= 0;
+    final canSell = asset.type == AssetType.stock && asset.holdingId != null;
 
-    return Container(
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: canSell
+          ? () => showDialog(
+                context: context,
+                builder: (_) => _SellStockDialog(asset: asset),
+              )
+          : null,
+      child: Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: TrackerColors.surfaceLowest,
@@ -451,6 +466,7 @@ class _AssetTile extends StatelessWidget {
           ),
         ],
       ),
+      ),
     );
   }
 
@@ -486,6 +502,117 @@ class _AssetTile extends StatelessWidget {
       case AssetType.crypto:       return TrackerColors.tertiaryContainer;
       default:                     return TrackerColors.primary;
     }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Sell Stock Dialog
+// ─────────────────────────────────────────────────────────────────────────────
+class _SellStockDialog extends StatefulWidget {
+  final AssetModel asset;
+
+  const _SellStockDialog({required this.asset});
+
+  @override
+  State<_SellStockDialog> createState() => _SellStockDialogState();
+}
+
+class _SellStockDialogState extends State<_SellStockDialog> {
+  late final _quantityController =
+      TextEditingController(text: widget.asset.quantity?.toStringAsFixed(0) ?? '');
+  late final _priceController =
+      TextEditingController(text: widget.asset.currentPrice?.toStringAsFixed(2) ?? '');
+  bool _isSaving = false;
+  String? _error;
+
+  Future<void> _submit() async {
+    final quantity = double.tryParse(_quantityController.text.trim());
+    final price = double.tryParse(_priceController.text.trim());
+    final held = widget.asset.quantity ?? 0;
+    if (quantity == null || quantity <= 0 || quantity > held) {
+      setState(() => _error = 'Enter a quantity between 0 and $held.');
+      return;
+    }
+    if (price == null || price <= 0) {
+      setState(() => _error = 'Enter a valid sell price.');
+      return;
+    }
+    setState(() {
+      _error = null;
+      _isSaving = true;
+    });
+    try {
+      await Provider.of<TrackerProvider>(context, listen: false).sellStock(
+        holdingId: widget.asset.holdingId!,
+        quantity: quantity,
+        sellPrice: price,
+      );
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Sell ${widget.asset.ticker ?? widget.asset.name}'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'You hold ${widget.asset.quantity?.toStringAsFixed(0) ?? '0'} shares.',
+            style: const TextStyle(fontSize: 12, color: TrackerColors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _quantityController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            autofocus: true,
+            decoration: const InputDecoration(labelText: 'Quantity to sell'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _priceController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              labelText: 'Sell price per share',
+              prefixIcon: Icon(Icons.attach_money),
+            ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _isSaving ? null : _submit,
+          child: _isSaving
+              ? const SizedBox(
+                  height: 16,
+                  width: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Sell'),
+        ),
+      ],
+    );
+  }
+
+  @override
+  void dispose() {
+    _quantityController.dispose();
+    _priceController.dispose();
+    super.dispose();
   }
 }
 

@@ -1,135 +1,124 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-class Transaction {
-  final String id;
-  final String title;
-  final double amount;
-  final DateTime date;
-  final String category;
-  final IconData icon;
-  final Color color;
+import '../../features/transactions/data/transaction_api.dart';
+import '../models/transaction_model.dart';
 
-  Transaction({
-    required this.id,
-    required this.title,
-    required this.amount,
-    required this.date,
-    required this.category,
-    required this.icon,
-    required this.color,
-  });
-}
-
-class Asset {
-  final String name;
-  final String type;
-  final double value;
-  final double changePercentage;
-  final IconData icon;
-
-  Asset({
-    required this.name,
-    required this.type,
-    required this.value,
-    required this.changePercentage,
-    required this.icon,
-  });
-}
-
-class BudgetCategory {
+/// A budget target the user has set for a category, joined against real
+/// spend computed from this month's transactions. The backend has no
+/// budget API, so targets are persisted locally (SharedPreferences) while
+/// `spent` always reflects real transaction data.
+class BudgetCategoryView {
   final String name;
   final double spent;
   final double total;
-  final IconData icon;
-  final Color color;
 
-  BudgetCategory({
-    required this.name,
-    required this.spent,
-    required this.total,
-    required this.icon,
-    required this.color,
-  });
+  BudgetCategoryView({required this.name, required this.spent, required this.total});
 
-  double get percentage => spent / total;
+  double get percentage => total == 0 ? 0 : spent / total;
 }
 
 class FinanceProvider extends ChangeNotifier {
-  double _balance = 12450.00;
-  double _spentThisMonth = 3120.50;
-  
-  double get balance => _balance;
-  double get spentThisMonth => _spentThisMonth;
+  FinanceProvider({TransactionApi? transactionApi})
+      : _api = transactionApi ?? TransactionApi();
 
-  final List<Transaction> _transactions = [
-    Transaction(
-      id: 't1',
-      title: 'Starbucks Coffee',
-      amount: -5.40,
-      date: DateTime.now(),
-      category: 'Food & Dining',
-      icon: Icons.restaurant,
-      color: Colors.orange.shade100,
-    ),
-    Transaction(
-      id: 't2',
-      title: 'Apple Store',
-      amount: -120.00,
-      date: DateTime.now().subtract(const Duration(days: 1)),
-      category: 'Shopping',
-      icon: Icons.shopping_bag,
-      color: Colors.blue.shade100,
-    ),
-    Transaction(
-      id: 't3',
-      title: 'Freelance Payment',
-      amount: 850.00,
-      date: DateTime.now().subtract(const Duration(days: 3)),
-      category: 'Income',
-      icon: Icons.account_balance_wallet,
-      color: Colors.green.shade100,
-    ),
-  ];
+  final TransactionApi _api;
+  static const _budgetLimitsPrefsKey = 'budget_limits_v1';
 
-  List<Transaction> get recentTransactions => [..._transactions];
+  List<TransactionModel> _transactions = [];
+  List<String> _categories = [];
+  Map<String, double> _budgetLimits = {};
 
-  final List<Asset> _assets = [
-    Asset(name: 'AAPL Stock', type: 'Tech Sector', value: 45230.00, changePercentage: 2.4, icon: Icons.apple),
-    Asset(name: 'Chase Fixed Deposit', type: 'Matures in 120 Days', value: 50000.00, changePercentage: 5.5, icon: Icons.account_balance),
-    Asset(name: 'Crypto Portfolio', type: 'High Risk', value: 29362.00, changePercentage: -1.2, icon: Icons.currency_bitcoin),
-  ];
+  bool _isLoading = false;
+  String? _errorMessage;
 
-  List<Asset> get assets => [..._assets];
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
 
-  final List<BudgetCategory> _budgets = [
-    BudgetCategory(name: 'Food & Dining', spent: 600, total: 800, icon: Icons.restaurant, color: Colors.blue),
-    BudgetCategory(name: 'Groceries', spent: 200, total: 500, icon: Icons.shopping_cart, color: Colors.teal),
-    BudgetCategory(name: 'Entertainment', spent: 285, total: 300, icon: Icons.movie, color: Colors.red),
-  ];
+  List<TransactionModel> get recentTransactions => List.unmodifiable(_transactions);
+  List<String> get categories => List.unmodifiable(_categories);
 
-  List<BudgetCategory> get budgets => [..._budgets];
+  /// No backend "balance" endpoint exists — balance is the net sum of
+  /// every transaction's signed amount.
+  double get balance =>
+      _transactions.fold(0.0, (sum, tx) => sum + tx.signedAmount);
 
-  void addTransaction(Transaction transaction) {
-    _transactions.insert(0, transaction);
-    _balance += transaction.amount;
-    
-    if (transaction.amount < 0) {
-      _spentThisMonth += transaction.amount.abs();
-      
-      // Update budget if matching category exists
-      final index = _budgets.indexWhere((b) => b.name == transaction.category);
-      if (index != -1) {
-        final existing = _budgets[index];
-        _budgets[index] = BudgetCategory(
-          name: existing.name,
-          spent: existing.spent + transaction.amount.abs(),
-          total: existing.total,
-          icon: existing.icon,
-          color: existing.color,
-        );
-      }
+  double get spentThisMonth {
+    final now = DateTime.now();
+    return _transactions
+        .where((tx) =>
+            tx.debitCredit == 'debit' &&
+            tx.date.year == now.year &&
+            tx.date.month == now.month)
+        .fold(0.0, (sum, tx) => sum + tx.amount);
+  }
+
+  List<BudgetCategoryView> get budgets {
+    final now = DateTime.now();
+    final spentByCategory = <String, double>{};
+    for (final tx in _transactions) {
+      if (tx.debitCredit != 'debit') continue;
+      if (tx.date.year != now.year || tx.date.month != now.month) continue;
+      spentByCategory[tx.category] = (spentByCategory[tx.category] ?? 0) + tx.amount;
     }
-    
+    return _budgetLimits.entries
+        .map((e) => BudgetCategoryView(
+              name: e.key,
+              spent: spentByCategory[e.key] ?? 0.0,
+              total: e.value,
+            ))
+        .toList();
+  }
+
+  Future<void> loadTransactions() async {
+    _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
+    try {
+      final results = await Future.wait([
+        _api.getTransactions(),
+        _api.getCategories(),
+      ]);
+      _transactions = results[0] as List<TransactionModel>;
+      _categories = results[1] as List<String>;
+      await _loadBudgetLimits();
+    } catch (e) {
+      _errorMessage = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> addTransaction(TransactionModel transaction) async {
+    final created = await _api.createTransaction(transaction);
+    _transactions.insert(0, created);
+    notifyListeners();
+  }
+
+  Future<void> setBudgetLimit(String category, double limit) async {
+    _budgetLimits[category] = limit;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_budgetLimitsPrefsKey, jsonEncode(_budgetLimits));
+  }
+
+  Future<void> _loadBudgetLimits() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_budgetLimitsPrefsKey);
+    if (raw != null) {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      _budgetLimits = decoded.map((k, v) => MapEntry(k, (v as num).toDouble()));
+    } else if (_budgetLimits.isEmpty) {
+      // Sensible starter defaults so the Budget screen isn't empty on
+      // first run, before the user configures real targets.
+      _budgetLimits = {
+        'Food & Dining': 800,
+        'Groceries': 500,
+        'Entertainment': 300,
+      };
+    }
   }
 }

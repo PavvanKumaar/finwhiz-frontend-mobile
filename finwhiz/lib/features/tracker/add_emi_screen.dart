@@ -23,6 +23,7 @@ final _interestController = TextEditingController();
 final _termController = TextEditingController();
 
 DateTime? _startDate;
+bool _isSaving = false;
 
 @override
 void dispose() {
@@ -49,37 +50,32 @@ _startDate = picked;
 }
 }
 
-void _saveEmi() {
+Future<void> _saveEmi() async {
 if (!_formKey.currentState!.validate()) return;
 
 final provider =
 Provider.of<TrackerProvider>(context, listen: false);
 
-final loan = LoanModel(
-id: DateTime.now().millisecondsSinceEpoch.toString(),
-name: _loanNameController.text,
-institution: 'Manual Entry',
-loanId: '#${DateTime.now().millisecondsSinceEpoch}',
-emiAmount:
-double.tryParse(_emiAmountController.text) ?? 0,
-remainingBalance:
-double.tryParse(_totalAmountController.text) ?? 0,
-totalLoan:
-double.tryParse(_totalAmountController.text) ?? 0,
-interestRate:
-double.tryParse(_interestController.text) ?? 0,
-termPaid: 0,
-termTotal:
-int.tryParse(_termController.text) ?? 12,
-nextDueDate:
-_startDate ?? DateTime.now(),
-isPaid: false,
-icon: Icons.account_balance,
-);
-
-provider.addLoan(loan);
-
-context.pop();
+setState(() => _isSaving = true);
+try {
+  await provider.addLoan(
+    loanName: _loanNameController.text.trim(),
+    principalAmount: double.tryParse(_totalAmountController.text) ?? 0,
+    interestRate: double.tryParse(_interestController.text) ?? 0,
+    tenureMonths: int.tryParse(_termController.text) ?? 12,
+    emiAmount: double.tryParse(_emiAmountController.text) ?? 0,
+    startDate: _startDate ?? DateTime.now(),
+  );
+  if (mounted) context.pop();
+} catch (e) {
+  if (mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(e.toString())),
+    );
+  }
+} finally {
+  if (mounted) setState(() => _isSaving = false);
+}
 }
 
 @override
@@ -114,10 +110,16 @@ child: SafeArea(
 child: SizedBox(
 height: 56,
 child: ElevatedButton.icon(
-onPressed: _saveEmi,
-icon: const Icon(Icons.add_circle),
-label: const Text(
-'Add to Active EMIs',
+onPressed: _isSaving ? null : _saveEmi,
+icon: _isSaving
+    ? const SizedBox(
+        height: 18,
+        width: 18,
+        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+      )
+    : const Icon(Icons.add_circle),
+label: Text(
+_isSaving ? 'Saving...' : 'Add to Active EMIs',
 ),
 style: ElevatedButton.styleFrom(
 backgroundColor:

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/auth/login_screen.dart';
+import '../../features/auth/register_screen.dart';
 import '../../features/home/main_layout.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/transactions/all_transactions_screen.dart';
@@ -11,13 +12,37 @@ import '../../features/tracker/emergency_fund_screen.dart';
 import '../../features/tracker/add_asset_screen.dart';
 import '../../features/tracker/add_emergency_fund_screen.dart';
 import '../../features/tracker/add_emi_screen.dart';
+import '../providers/auth_provider.dart';
+
 class AppRouter {
-  static final router = GoRouter(
+  /// Built once in main() after [AuthProvider] exists, so the router can
+  /// gate routes behind auth state and re-evaluate whenever it changes.
+  static GoRouter build(AuthProvider authProvider) {
+    return GoRouter(
     initialLocation: '/login',
+    refreshListenable: authProvider,
+    redirect: (context, state) {
+      final loggingIn = state.matchedLocation == '/login' ||
+          state.matchedLocation == '/register';
+
+      switch (authProvider.status) {
+        case AuthStatus.unknown:
+          return null;
+        case AuthStatus.unauthenticated:
+        case AuthStatus.requires2FA:
+          return loggingIn ? null : '/login';
+        case AuthStatus.authenticated:
+          return loggingIn ? '/home' : null;
+      }
+    },
     routes: [
       GoRoute(
         path: '/login',
         builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/register',
+        builder: (context, state) => const RegisterScreen(),
       ),
       GoRoute(
         path: '/home',
@@ -82,5 +107,6 @@ class AppRouter {
         const AddEmiScreen(),
       ),
     ],
-  );
+    );
+  }
 }
