@@ -22,6 +22,9 @@ dependencies:
   # State management
   provider: ^6.1.2
 
+  # Authentication
+  google_sign_in: ^6.2.1
+
   # Utilities
   intl: ^0.19.0
   flutter_animate: ^4.5.2

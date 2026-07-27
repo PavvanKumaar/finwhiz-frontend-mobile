@@ -5,6 +5,8 @@ import 'core/providers/finance_provider.dart';
 import 'core/providers/theme_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/auth/auth_provider.dart';
+import 'features/auth/auth_service.dart';
 
 import '../../core/models/tracker_models.dart';
 import '../../core/providers/tracker_provider.dart';
@@ -19,8 +21,14 @@ class FinWhizApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final authService = AuthService();
+
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => authService),
+        ChangeNotifierProvider(
+          create: (_) => AuthProvider(authService: authService),
+        ),
         ChangeNotifierProvider(create: (_) => FinanceProvider()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => TrackerProvider()),
