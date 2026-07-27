@@ -8,6 +8,8 @@ import 'core/providers/finance_provider.dart';
 import 'core/providers/theme_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/auth/auth_provider.dart';
+import 'features/auth/auth_service.dart';
 
 import '../../core/providers/tracker_provider.dart';
 
@@ -61,6 +63,8 @@ class _FinWhizAppState extends State<FinWhizApp> {
 
   @override
   Widget build(BuildContext context) {
+    final authService = AuthService();
+
     return MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: _authProvider),
