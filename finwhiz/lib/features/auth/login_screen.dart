@@ -76,68 +76,68 @@ class _LoginScreenState extends State<LoginScreen> {
   //     );
   //   }
   // }
-Future<void> _login() async {
-  if (_isLoading) return;
+  Future<void> _login() async {
+    if (_isLoading) return;
 
-  final email = _emailController.text.trim();
-  final password = _passwordController.text;
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
 
-  // Empty field validation
-  if (email.isEmpty || password.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Please enter email and password.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-    return;
+    // Empty field validation
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter email and password.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    // Email validation
+    final emailRegex = RegExp(r'^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$');
+
+    if (!emailRegex.hasMatch(email)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a valid email address.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    // Password validation
+    if (password.length < 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Password must contain at least 6 characters.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    await context.read<AuthProvider>().signInWithEmail(
+          email: email,
+          password: password,
+        );
+
+    if (!mounted) return;
+
+    final state = context.read<AuthProvider>().state;
+
+    if (state is AuthAuthenticated) {
+      context.go('/home');
+    } else if (state is AuthError) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(state.message),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
-  // Email validation
-  final emailRegex =
-      RegExp(r'^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$');
-
-  if (!emailRegex.hasMatch(email)) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Please enter a valid email address.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-    return;
-  }
-
-  // Password validation
-  if (password.length < 6) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Password must contain at least 6 characters.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-    return;
-  }
-
-  await context.read<AuthProvider>().signInWithEmail(
-    email: email,
-    password: password,
-  );
-
-  if (!mounted) return;
-
-  final state = context.read<AuthProvider>().state;
-
-  if (state is AuthAuthenticated) {
-    context.go('/home');
-  } else if (state is AuthError) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(state.message),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-}
   Future<void> _signInWithGoogle() async {
     if (_isLoading) return;
 
@@ -251,7 +251,11 @@ Future<void> _login() async {
                               strokeWidth: 2,
                             ),
                           )
-                        : const Icon(Icons.g_mobiledata, size: 24),
+                        : Image.asset(
+                            'assets/images/google_logo.png',
+                            width: 18,
+                            height: 18,
+                          ),
                     label: const Text('Continue with Google'),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
