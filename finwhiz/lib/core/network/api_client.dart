@@ -1,60 +1,106 @@
+import 'dart:io';
 import 'package:dio/dio.dart';
 
+import '../models/app_error.dart';
 import 'api_config.dart';
+import 'auth_interceptor.dart';
+import 'mock_admin_interceptor.dart';
 import 'token_storage.dart';
 
-/// A user-displayable error surfaced from a failed API call.
-class ApiException implements Exception {
-  final String message;
-  final int? statusCode;
+@Deprecated('Use ServerError or AppError instead')
+typedef ApiException = ServerError;
 
-  ApiException(this.message, {this.statusCode});
-
-  @override
-  String toString() => message;
-}
-
-ApiException mapDioError(DioException e) {
-  final data = e.response?.data;
-  if (data is Map && data['detail'] != null) {
-    final detail = data['detail'];
-    return ApiException(
-      detail is String ? detail : detail.toString(),
-      statusCode: e.response?.statusCode,
-    );
+AppError mapDioError(DioException e) {
+  if (e.error is AppError) {
+    return e.error as AppError;
+  }
+  if (e.error is SocketException || e.type == DioExceptionType.connectionError) {
+    return const OfflineError();
   }
   if (e.type == DioExceptionType.connectionTimeout ||
       e.type == DioExceptionType.receiveTimeout ||
-      e.type == DioExceptionType.connectionError) {
-    return ApiException('Could not reach the server. Check your connection.');
+      e.type == DioExceptionType.sendTimeout) {
+    return const NetworkError();
   }
-  return ApiException(
-    'Something went wrong. Please try again.',
-    statusCode: e.response?.statusCode,
+
+  final statusCode = e.response?.statusCode;
+  final data = e.response?.data;
+
+  String? detailString;
+  if (data is Map) {
+    if (data['detail'] != null) {
+      final d = data['detail'];
+      if (d is List) {
+        final errors = d.whereType<Map>().map((item) => FieldError.fromJson(Map<String, dynamic>.from(item))).toList();
+        if (errors.isNotEmpty) {
+          return ValidationError(errors);
+        }
+      } else if (d is Map) {
+        final errors = [FieldError.fromJson(Map<String, dynamic>.from(d))];
+        return ValidationError(errors);
+      }
+      detailString = d is String ? d : d.toString();
+    } else if (data['errors'] != null && data['errors'] is List) {
+      final errors = (data['errors'] as List).whereType<Map>().map((item) => FieldError.fromJson(Map<String, dynamic>.from(item))).toList();
+      if (errors.isNotEmpty) {
+        return ValidationError(errors);
+      }
+    } else if (data['message'] != null) {
+      final m = data['message'];
+      detailString = m is String ? m : m.toString();
+    }
+  } else if (data is String) {
+    detailString = data;
+  }
+
+  if (statusCode == 401) {
+    final lower = (detailString ?? '').toLowerCase();
+    if (lower.contains('expired') || lower.contains('token')) {
+      return AuthError(AuthErrorKind.sessionExpired, detailString);
+    } else if (lower.contains('locked')) {
+      return AuthError(AuthErrorKind.accountLocked, detailString);
+    } else {
+      return AuthError(AuthErrorKind.invalidCredentials, detailString);
+    }
+  }
+
+  if (statusCode == 403 || statusCode == 423) {
+    final lower = (detailString ?? '').toLowerCase();
+    if (lower.contains('locked')) {
+      return AuthError(AuthErrorKind.accountLocked, detailString);
+    }
+  }
+
+  if (statusCode == 422 || statusCode == 400) {
+    if (detailString != null && detailString.isNotEmpty) {
+      return ValidationError(const [], detailString);
+    }
+  }
+
+  return ServerError(
+    detailString,
+    statusCode: statusCode,
   );
 }
-
-typedef UnauthenticatedCallback = void Function();
 
 /// Owns the Dio instances for each backend service and handles
 /// attaching the JWT access token and transparently refreshing it
 /// on a 401 response.
 class ApiClient {
   ApiClient._() {
-    backend = _buildBackendDio();
     chatbot = _buildPlainDio(ApiConfig.chatbotBaseUrl);
     dataMining = _buildPlainDio(ApiConfig.dataMiningBaseUrl);
+    backend = _buildBackendDio();
   }
 
   static final ApiClient instance = ApiClient._();
 
-  /// Invoked when a request fails auth and refreshing the token also
-  /// fails — the app should treat the user as logged out.
-  UnauthenticatedCallback? onUnauthenticated;
-
   late final Dio backend;
   late final Dio chatbot;
   late final Dio dataMining;
+  late final AuthInterceptor authInterceptor;
+
+  Stream<void> get onLogoutStream => authInterceptor.onLogoutStream;
 
   // Separate, interceptor-free client for the refresh call itself so it
   // can never trigger another 401 -> refresh cycle.
@@ -65,84 +111,25 @@ class ApiClient {
     headers: {'Content-Type': 'application/json'},
   ));
 
-  Future<String?>? _refreshFuture;
-
   Dio _buildPlainDio(String baseUrl) {
-    return Dio(BaseOptions(
+    final dio = Dio(BaseOptions(
       baseUrl: baseUrl,
       connectTimeout: ApiConfig.connectTimeout,
       receiveTimeout: ApiConfig.receiveTimeout,
       headers: {'Content-Type': 'application/json'},
     ));
+    dio.interceptors.add(MockAdminInterceptor());
+    return dio;
   }
 
   Dio _buildBackendDio() {
     final dio = _buildPlainDio(ApiConfig.backendBaseUrl);
-
-    dio.interceptors.add(
-      InterceptorsWrapper(
-        onRequest: (options, handler) async {
-          final token = await TokenStorage.instance.accessToken;
-          if (token != null) {
-            options.headers['Authorization'] = 'Bearer $token';
-          }
-          handler.next(options);
-        },
-        onError: (error, handler) async {
-          final path = error.requestOptions.path;
-          final isAuthEndpoint = path.contains('/auth/login') ||
-              path.contains('/auth/register') ||
-              path.contains('/auth/refresh');
-
-          if (error.response?.statusCode != 401 || isAuthEndpoint) {
-            return handler.next(error);
-          }
-
-          final newToken = await _refreshAccessToken();
-          if (newToken == null) {
-            await TokenStorage.instance.clear();
-            onUnauthenticated?.call();
-            return handler.next(error);
-          }
-
-          try {
-            final retryOptions = error.requestOptions;
-            retryOptions.headers['Authorization'] = 'Bearer $newToken';
-            final response = await dio.fetch(retryOptions);
-            handler.resolve(response);
-          } on DioException catch (retryError) {
-            handler.next(retryError);
-          }
-        },
-      ),
+    authInterceptor = AuthInterceptor(
+      dio: dio,
+      refreshDio: _refreshDio,
     );
+    dio.interceptors.add(authInterceptor);
 
     return dio;
-  }
-
-  /// Coalesces concurrent 401s into a single refresh call.
-  Future<String?> _refreshAccessToken() {
-    return _refreshFuture ??= _doRefresh().whenComplete(() {
-      _refreshFuture = null;
-    });
-  }
-
-  Future<String?> _doRefresh() async {
-    final refreshToken = await TokenStorage.instance.refreshToken;
-    if (refreshToken == null) return null;
-    try {
-      final response = await _refreshDio.post('/auth/refresh', data: {
-        'refresh_token': refreshToken,
-      });
-      final accessToken = response.data['access_token'] as String;
-      final newRefreshToken = response.data['refresh_token'] as String;
-      await TokenStorage.instance.saveTokens(
-        accessToken: accessToken,
-        refreshToken: newRefreshToken,
-      );
-      return accessToken;
-    } catch (_) {
-      return null;
-    }
   }
 }

@@ -1,131 +1,268 @@
+// lib/core/providers/auth_provider.dart
+
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
 import '../../features/auth/data/auth_api.dart';
+import '../../features/auth/data/auth_repository.dart';
+import '../../features/auth/data/oauth_config.dart';
+import '../auth/auth_state.dart';
+import '../auth/loading_key.dart';
+import '../auth/user_cache_storage.dart';
+import '../models/app_error.dart';
 import '../models/user_model.dart';
 import '../network/api_client.dart';
-import '../network/token_storage.dart';
-
-enum AuthStatus { unknown, authenticated, unauthenticated, requires2FA }
 
 class AuthProvider extends ChangeNotifier {
-  AuthProvider({AuthApi? authApi}) : _authApi = authApi ?? AuthApi() {
-    ApiClient.instance.onUnauthenticated = logout;
+  AuthProvider({
+    AuthRepository? repository,
+    AuthApi? authApi,
+    Stream<void>? logoutStream,
+    UserCacheStorage? userCacheStorage,
+  })  : _repository = repository ?? AuthRepository(authApi: authApi),
+        _authApi = authApi ?? AuthApi(),
+        _userCacheStorage = userCacheStorage ?? UserCacheStorage.instance {
+    final stream = logoutStream ?? ApiClient.instance.onLogoutStream;
+    _logoutSub = stream.listen((_) {
+      _state = const AuthUnauthenticated();
+      _cachedUser = null;
+      _userCacheStorage.clear();
+      notifyListeners();
+    });
   }
 
+  final AuthRepository _repository;
   final AuthApi _authApi;
+  final UserCacheStorage _userCacheStorage;
+  late final StreamSubscription<void> _logoutSub;
 
-  AuthStatus _status = AuthStatus.unknown;
-  UserModel? _currentUser;
-  String? _errorMessage;
-  bool _isLoading = false;
+  AuthState _state = const AuthInitial();
+  AuthState get state => _state;
 
-  // Held only in memory while a 2FA challenge is pending — never persisted.
-  String? _pendingEmail;
-  String? _pendingPassword;
+  UserModel? _cachedUser;
+  UserModel? get currentUser => _state.user ?? _cachedUser;
+  String? get errorMessage =>
+      _state is AuthErrorState ? (_state as AuthErrorState).error.toString() : null;
 
-  AuthStatus get status => _status;
-  UserModel? get currentUser => _currentUser;
-  String? get errorMessage => _errorMessage;
-  bool get isLoading => _isLoading;
-  bool get isAuthenticated => _status == AuthStatus.authenticated;
+  final Set<LoadingKey> _activeLoadingKeys = {};
+  bool isLoadingFor(LoadingKey key) => _activeLoadingKeys.contains(key);
 
-  Future<void> tryAutoLogin() async {
-    final token = await TokenStorage.instance.accessToken;
-    if (token == null) {
-      _status = AuthStatus.unauthenticated;
-      notifyListeners();
-      return;
-    }
-    try {
-      _currentUser = await _authApi.me();
-      _status = AuthStatus.authenticated;
-    } catch (_) {
-      await TokenStorage.instance.clear();
-      _status = AuthStatus.unauthenticated;
-    }
+  Completer<dynamic>? _lock;
+  Future<void>? _sessionFuture;
+  Future<void> get sessionFuture => _sessionFuture ?? Future.value();
+
+  void _startLoading(LoadingKey key) {
+    _activeLoadingKeys.add(key);
     notifyListeners();
   }
 
-  Future<bool> login(String email, String password) async {
-    _setLoading(true);
+  void _stopLoading(LoadingKey key) {
+    _activeLoadingKeys.remove(key);
+    notifyListeners();
+  }
+
+  String maskEmail(String email) {
+    final parts = email.split('@');
+    if (parts.length != 2) return email;
+    final name = parts[0];
+    if (name.length <= 2) {
+      return '${name[0]}***@${parts[1]}';
+    }
+    return '${name[0]}***${name[name.length - 1]}@${parts[1]}';
+  }
+
+  Future<void> validateSession() async {
+    if (_lock != null && !_lock!.isCompleted) {
+      await _lock!.future;
+      return;
+    }
+    final completer = Completer<void>();
+    _lock = completer;
+    _sessionFuture = completer.future;
+
+    _state = const AuthValidating();
+    notifyListeners();
     try {
-      final result = await _authApi.login(email: email, password: password);
-      if (result.requiresTwoFactor) {
-        _pendingEmail = email;
-        _pendingPassword = password;
-        _status = AuthStatus.requires2FA;
-        _errorMessage = null;
-        return false;
+      final cached = await _userCacheStorage.getUser();
+      if (cached != null && _state is! AuthAuthenticated) {
+        _cachedUser = cached;
+        notifyListeners();
       }
-      _currentUser = await _authApi.me();
-      _status = AuthStatus.authenticated;
-      _errorMessage = null;
-      _pendingEmail = null;
-      _pendingPassword = null;
-      return true;
+      final pair = await _repository.validateSession();
+      _state = AuthAuthenticated(user: pair.user, session: pair.session);
+      _cachedUser = pair.user;
+      await _userCacheStorage.saveUser(pair.user);
     } catch (e) {
-      _errorMessage = e.toString();
-      return false;
+      _state = const AuthUnauthenticated();
+      _cachedUser = null;
+      await _userCacheStorage.clear();
     } finally {
-      _setLoading(false);
+      completer.complete();
+      if (_lock == completer) _lock = null;
+      notifyListeners();
     }
   }
 
-  /// Completes login after [login] returned `false` with `status ==
-  /// AuthStatus.requires2FA`, using the code from the user's authenticator
-  /// app plus the credentials captured on the first step.
-  Future<bool> verifyTwoFactorLogin(String code) async {
-    if (_pendingEmail == null || _pendingPassword == null) {
-      _errorMessage = 'Session expired — please log in again.';
-      notifyListeners();
-      return false;
+  Future<bool> login(String email, String password) async {
+    if (_lock != null && !_lock!.isCompleted) {
+      final res = await _lock!.future;
+      return res is bool ? res : _state is AuthAuthenticated;
     }
-    _setLoading(true);
+    final completer = Completer<bool>();
+    _lock = completer;
+
+    _startLoading(LoadingKey.loginButton);
+    _state = const AuthLoggingIn();
+    notifyListeners();
     try {
-      await _authApi.verifyTwoFactorLogin(
-        email: _pendingEmail!,
-        password: _pendingPassword!,
-        code: code,
+      final result = await _repository.login(email: email, password: password);
+      if (result.requiresTwoFactor) {
+        _state = AuthRequires2FA(maskEmail(email));
+        completer.complete(false);
+        return false;
+      }
+      _state = AuthAuthenticated(
+        user: result.pair!.user,
+        session: result.pair!.session,
       );
-      _currentUser = await _authApi.me();
-      _status = AuthStatus.authenticated;
-      _errorMessage = null;
-      _pendingEmail = null;
-      _pendingPassword = null;
+      _cachedUser = result.pair!.user;
+      await _userCacheStorage.saveUser(result.pair!.user);
+      completer.complete(true);
       return true;
     } catch (e) {
-      _errorMessage = e.toString();
+      final appError = e is AppError ? e : ServerError(e.toString());
+      _state = AuthErrorState(appError);
+      completer.complete(false);
       return false;
     } finally {
-      _setLoading(false);
+      _stopLoading(LoadingKey.loginButton);
+      if (_lock == completer) _lock = null;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> verifyTwoFactor({
+    required String email,
+    required String password,
+    required String code,
+  }) async {
+    _startLoading(LoadingKey.otpVerify);
+    _state = const AuthLoggingIn();
+    notifyListeners();
+    try {
+      final pair = await _repository.verifyTwoFactor(
+        email: email,
+        password: password,
+        code: code,
+      );
+      _state = AuthAuthenticated(user: pair.user, session: pair.session);
+      _cachedUser = pair.user;
+      await _userCacheStorage.saveUser(pair.user);
+      return true;
+    } catch (e) {
+      final appError = e is AppError ? e : ServerError(e.toString());
+      _state = AuthErrorState(appError);
+      return false;
+    } finally {
+      _stopLoading(LoadingKey.otpVerify);
     }
   }
 
   void cancelTwoFactorLogin() {
-    _pendingEmail = null;
-    _pendingPassword = null;
-    _status = AuthStatus.unauthenticated;
+    _state = const AuthUnauthenticated();
     notifyListeners();
   }
 
   Future<bool> register(String email, String password, {String? fullName}) async {
-    _setLoading(true);
+    _startLoading(LoadingKey.loginButton);
     try {
       await _authApi.register(email: email, password: password, fullName: fullName);
       return await login(email, password);
     } catch (e) {
-      _errorMessage = e.toString();
+      final appError = e is AppError ? e : ServerError(e.toString());
+      _state = AuthErrorState(appError);
       return false;
     } finally {
-      _setLoading(false);
+      _stopLoading(LoadingKey.loginButton);
+    }
+  }
+
+  Future<void> logout() async {
+    if (_lock != null && !_lock!.isCompleted) {
+      final future = _lock!.future;
+      try {
+        await future;
+      } catch (_) {}
+      return;
+    }
+    final completer = Completer<void>();
+    _lock = completer;
+
+    _startLoading(LoadingKey.logoutButton);
+    _state = const AuthLoggingOut();
+    notifyListeners();
+    try {
+      await _repository.logout();
+    } finally {
+      _state = const AuthUnauthenticated();
+      _cachedUser = null;
+      await _userCacheStorage.clear();
+      _stopLoading(LoadingKey.logoutButton);
+      completer.complete();
+      if (_lock == completer) _lock = null;
+      notifyListeners();
+    }
+  }
+
+  Future<void> logoutAll() async {
+    _startLoading(LoadingKey.logoutButton);
+    _state = const AuthLoggingOut();
+    notifyListeners();
+    try {
+      await _repository.logoutAll();
+    } finally {
+      _state = const AuthUnauthenticated();
+      _cachedUser = null;
+      await _userCacheStorage.clear();
+      _stopLoading(LoadingKey.logoutButton);
+    }
+  }
+
+  Future<bool> loginWithOAuth(OAuthProviderConfig config) async {
+    _startLoading(LoadingKey.googleOAuth);
+    _state = const AuthLoggingIn();
+    notifyListeners();
+    try {
+      final pair = await _repository.loginWithOAuth(config);
+      _state = AuthAuthenticated(user: pair.user, session: pair.session);
+      _cachedUser = pair.user;
+      await _userCacheStorage.saveUser(pair.user);
+      return true;
+    } catch (e) {
+      final appError = e is AppError ? e : ServerError(e.toString());
+      _state = AuthErrorState(appError);
+      return false;
+    } finally {
+      _stopLoading(LoadingKey.googleOAuth);
     }
   }
 
   Future<void> updateProfile({String? fullName, String? email}) async {
-    _currentUser = await _authApi.updateProfile(fullName: fullName, email: email);
-    notifyListeners();
+    _startLoading(LoadingKey.profileUpdate);
+    try {
+      final updatedUser = await _authApi.updateProfile(fullName: fullName, email: email);
+      if (_state is AuthAuthenticated) {
+        final current = _state as AuthAuthenticated;
+        _state = AuthAuthenticated(user: updatedUser, session: current.session);
+        _cachedUser = updatedUser;
+        await _userCacheStorage.saveUser(updatedUser);
+        notifyListeners();
+      }
+    } finally {
+      _stopLoading(LoadingKey.profileUpdate);
+    }
   }
 
   Future<void> uploadAvatar({
@@ -133,8 +270,19 @@ class AuthProvider extends ChangeNotifier {
     required String filename,
     required String contentType,
   }) async {
-    _currentUser = await _authApi.uploadAvatar(bytes: bytes, filename: filename, contentType: contentType);
-    notifyListeners();
+    _startLoading(LoadingKey.avatarUpload);
+    try {
+      final updatedUser = await _authApi.uploadAvatar(bytes: bytes, filename: filename, contentType: contentType);
+      if (_state is AuthAuthenticated) {
+        final current = _state as AuthAuthenticated;
+        _state = AuthAuthenticated(user: updatedUser, session: current.session);
+        _cachedUser = updatedUser;
+        await _userCacheStorage.saveUser(updatedUser);
+        notifyListeners();
+      }
+    } finally {
+      _stopLoading(LoadingKey.avatarUpload);
+    }
   }
 
   Future<TwoFactorSetup> setup2FA() => _authApi.setup2FA();
@@ -150,21 +298,18 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> _refreshCurrentUser() async {
-    _currentUser = await _authApi.me();
-    notifyListeners();
+    try {
+      final pair = await _repository.validateSession();
+      _state = AuthAuthenticated(user: pair.user, session: pair.session);
+      _cachedUser = pair.user;
+      await _userCacheStorage.saveUser(pair.user);
+      notifyListeners();
+    } catch (_) {}
   }
 
-  Future<void> logout() async {
-    await TokenStorage.instance.clear();
-    _currentUser = null;
-    _pendingEmail = null;
-    _pendingPassword = null;
-    _status = AuthStatus.unauthenticated;
-    notifyListeners();
-  }
-
-  void _setLoading(bool value) {
-    _isLoading = value;
-    notifyListeners();
+  @override
+  void dispose() {
+    _logoutSub.cancel();
+    super.dispose();
   }
 }

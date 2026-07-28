@@ -1,11 +1,16 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Persists JWT access/refresh tokens in the platform secure keystore.
+///
+/// **PersistencePolicy:**
+/// - **PERSIST:** `access_token`, `refresh_token`, `user_id`, `theme_mode`
+/// - **NEVER PERSIST:** `AuthState` discriminant, `isLoading`, `isValidating`, OTP countdown seconds, OTP code value, raw password, 2FA pending credentials
 class TokenStorage {
-  TokenStorage._();
-  static final TokenStorage instance = TokenStorage._();
+  TokenStorage({FlutterSecureStorage? storage})
+      : _storage = storage ?? const FlutterSecureStorage();
+  static final TokenStorage instance = TokenStorage();
 
-  final _storage = const FlutterSecureStorage();
+  final FlutterSecureStorage _storage;
 
   static const _accessKey = 'access_token';
   static const _refreshKey = 'refresh_token';
