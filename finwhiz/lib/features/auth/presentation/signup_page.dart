@@ -1,0 +1,358 @@
+// lib/features/auth/presentation/signup_page.dart
+//
+// Redesigned to match Stitch Signup_page design reference:
+//   • Background: #f7f9fb (surface)
+//   • Step 1: Full brand header (wallet icon + FinWhiz + tagline) + "Create Account"
+//     form — matches the stitch single-page layout exactly.
+//   • Steps 2-4: Minimal top-bar (back + progress + close) — same clean aesthetic.
+//   • Smooth slide-and-fade step transitions (§3.4).
+
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../../../core/providers/auth_provider.dart';
+import '../../../core/theme/app_theme.dart';
+import '../providers/signup_provider.dart';
+import 'widgets/signup_step_identity.dart';
+import 'widgets/signup_step_verification.dart';
+import 'widgets/signup_step_security.dart';
+import 'widgets/signup_step_profile.dart';
+
+class SignupPage extends StatefulWidget {
+  const SignupPage({super.key});
+
+  @override
+  State<SignupPage> createState() => _SignupPageState();
+}
+
+class _SignupPageState extends State<SignupPage>
+    with SingleTickerProviderStateMixin {
+  bool _goingForward = true;
+
+  static const _stepLabels = [
+    'Create Account',
+    'Verify Email',
+    'Set Password',
+    'Your Profile',
+  ];
+
+  void _goNext() {
+    setState(() => _goingForward = true);
+    context.read<SignupProvider>().nextStep();
+  }
+
+  void _goBack() {
+    setState(() => _goingForward = false);
+    context.read<SignupProvider>().previousStep();
+  }
+
+  Future<void> _onGoogleSignup() async {
+    await context.read<SignupProvider>().signupWithGoogle();
+  }
+
+  Future<void> _onComplete() async {
+    if (!mounted) return;
+    final signupProvider = context.read<SignupProvider>();
+    final authProvider   = context.read<AuthProvider>();
+    await authProvider.register(
+      signupProvider.email,
+      signupProvider.password,
+      fullName: signupProvider.fullName,
+    );
+    if (mounted) context.go('/home');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sc       = Theme.of(context).extension<SystematicClarityTheme>()!;
+    final provider = context.watch<SignupProvider>();
+    final step     = provider.currentStep;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F9FB), // exact stitch surface token
+      body: SafeArea(
+        child: step == 0
+            // ── Step 1: Full brand layout (matches stitch reference exactly) ──
+            ? _buildStep1Layout(sc, provider)
+            // ── Steps 2-4: Compact layout with progress bar ──────────────────
+            : _buildWizardLayout(sc, provider, step),
+      ),
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Step 1 — matches the Stitch design 1:1
+  // ─────────────────────────────────────────────────────────────────────────────
+  Widget _buildStep1Layout(SystematicClarityTheme sc, SignupProvider provider) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Column(
+          children: [
+            // ── Brand header ─────────────────────────────────────────────────
+            const SizedBox(height: 24),
+            _BrandHeader(sc: sc),
+            const SizedBox(height: 40),
+
+            // ── "Create Account" form ─────────────────────────────────────────
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              child: SignupStepIdentity(
+                key: const ValueKey('identity'),
+                onContinue: _goNext,
+                onGoogleSignup: _onGoogleSignup,
+              ),
+            ),
+
+            // ── Already have an account? ──────────────────────────────────────
+            const SizedBox(height: 8),
+            _AlreadyHaveAccount(sc: sc),
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Steps 2–4 — compact wizard with top bar
+  // ─────────────────────────────────────────────────────────────────────────────
+  Widget _buildWizardLayout(
+      SystematicClarityTheme sc, SignupProvider provider, int step) {
+    return Column(
+      children: [
+        _buildTopBar(sc, provider, step),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const SizedBox(height: 8),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    reverseDuration: const Duration(milliseconds: 200),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) {
+                      final offsetIn = _goingForward
+                          ? const Offset(0.08, 0)
+                          : const Offset(-0.08, 0);
+                      final slideAnim = Tween<Offset>(
+                        begin: offsetIn,
+                        end: Offset.zero,
+                      ).animate(CurvedAnimation(
+                        parent: animation,
+                        curve: Curves.easeOutCubic,
+                      ));
+                      return FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(position: slideAnim, child: child),
+                      );
+                    },
+                    child: _buildStep(step),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTopBar(SystematicClarityTheme sc, SignupProvider provider, int step) {
+    const total = SignupProvider.totalSteps;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F9FB),
+        border: Border(
+          bottom: BorderSide(color: sc.outlineVariant.withValues(alpha: 0.5)),
+        ),
+      ),
+      child: Row(
+        children: [
+          // Back button
+          GestureDetector(
+            onTap: provider.canGoBack ? _goBack : null,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: provider.canGoBack
+                    ? sc.surfaceContainerLow
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: provider.canGoBack
+                      ? sc.outlineVariant
+                      : Colors.transparent,
+                ),
+              ),
+              child: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: provider.canGoBack ? sc.onSurface : Colors.transparent,
+                size: 16,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+
+          // Step label + progress
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      _stepLabels[step],
+                      style: sc.labelMD.copyWith(color: sc.onSurface),
+                    ),
+                    Text(
+                      'Step ${step + 1} of $total',
+                      style: sc.bodySM,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: (step + 1) / total,
+                    backgroundColor: const Color(0xFFC3C5D8).withValues(alpha: 0.4),
+                    valueColor: AlwaysStoppedAnimation<Color>(sc.primary),
+                    minHeight: 4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(width: 12),
+          // Close
+          GestureDetector(
+            onTap: () => context.pop(),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: sc.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: sc.outlineVariant),
+              ),
+              child: Icon(Icons.close_rounded, color: sc.onSurfaceVariant, size: 18),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStep(int step) {
+    switch (step) {
+      case 0:
+        return SignupStepIdentity(
+          key: const ValueKey('identity'),
+          onContinue: _goNext,
+          onGoogleSignup: _onGoogleSignup,
+        );
+      case 1:
+        return SignupStepVerification(
+          key: const ValueKey('verification'),
+          onVerified: _goNext,
+        );
+      case 2:
+        return SignupStepSecurity(
+          key: const ValueKey('security'),
+          onContinue: _goNext,
+        );
+      case 3:
+        return SignupStepProfile(
+          key: const ValueKey('profile'),
+          onComplete: _onComplete,
+        );
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Brand Header — matches the stitch design: wallet icon + FinWhiz + tagline
+// ─────────────────────────────────────────────────────────────────────────────
+class _BrandHeader extends StatelessWidget {
+  const _BrandHeader({required this.sc});
+  final SystematicClarityTheme sc;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        // Wallet icon — matches stitch "account_balance_wallet" filled style
+        Container(
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(
+            color: sc.primary.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Icon(
+            Icons.account_balance_wallet_rounded,
+            size: 40,
+            color: sc.primary,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'FinWhiz',
+          style: sc.headlineXL.copyWith(
+            color: sc.primary,
+            letterSpacing: -0.02 * 36,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Manage your finances with systematic clarity.',
+          style: sc.bodyMD.copyWith(color: sc.onSurfaceVariant),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// "Already have an account? Log In" footer link
+// ─────────────────────────────────────────────────────────────────────────────
+class _AlreadyHaveAccount extends StatelessWidget {
+  const _AlreadyHaveAccount({required this.sc});
+  final SystematicClarityTheme sc;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          'Already have an account? ',
+          style: sc.bodySM.copyWith(color: sc.onSurfaceVariant),
+        ),
+        GestureDetector(
+          onTap: () => context.go('/login'),
+          child: Text(
+            'Log In',
+            style: sc.labelSM.copyWith(color: sc.primary),
+          ),
+        ),
+      ],
+    );
+  }
+}

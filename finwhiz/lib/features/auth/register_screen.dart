@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/auth/loading_key.dart';
 import '../../core/providers/auth_provider.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -88,8 +89,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ],
               const SizedBox(height: 24),
               ElevatedButton(
-                onPressed: auth.isLoading ? null : _register,
-                child: auth.isLoading
+                onPressed: auth.isLoadingFor(LoadingKey.loginButton) ? null : _register,
+                child: auth.isLoadingFor(LoadingKey.loginButton)
                     ? const SizedBox(
                         height: 20,
                         width: 20,

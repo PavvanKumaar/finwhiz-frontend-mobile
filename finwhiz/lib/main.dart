@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'core/auth/auth_state.dart';
 import 'core/providers/auth_provider.dart';
 import 'core/providers/currency_provider.dart';
 import 'core/providers/finance_provider.dart';
@@ -28,7 +29,7 @@ class _FinWhizAppState extends State<FinWhizApp> {
   late final FinanceProvider _financeProvider;
   late final TrackerProvider _trackerProvider;
   late final GoRouter _router;
-  AuthStatus? _lastStatus;
+  bool _lastWasAuthenticated = false;
 
   @override
   void initState() {
@@ -38,19 +39,19 @@ class _FinWhizAppState extends State<FinWhizApp> {
     _trackerProvider = TrackerProvider();
     _router = AppRouter.build(_authProvider);
     _authProvider.addListener(_onAuthChanged);
-    _authProvider.tryAutoLogin();
+    _authProvider.validateSession();
   }
 
   // AuthProvider notifies on every isLoading toggle, not just status
   // transitions (e.g. register() delegates to login(), each with its own
   // loading notify) — guard on the edge so data isn't fetched/created twice.
   void _onAuthChanged() {
-    final status = _authProvider.status;
-    if (status == AuthStatus.authenticated && _lastStatus != AuthStatus.authenticated) {
+    final isAuthenticated = _authProvider.state.isAuthenticated;
+    if (isAuthenticated && !_lastWasAuthenticated) {
       _financeProvider.loadTransactions();
       _trackerProvider.loadAll();
     }
-    _lastStatus = status;
+    _lastWasAuthenticated = isAuthenticated;
   }
 
   @override
@@ -65,12 +66,13 @@ class _FinWhizAppState extends State<FinWhizApp> {
       providers: [
         ChangeNotifierProvider.value(value: _authProvider),
         ChangeNotifierProvider.value(value: _financeProvider),
-        ChangeNotifierProvider(create: (_) => ThemeProvider()),
-        ChangeNotifierProvider(create: (_) => CurrencyProvider()),
         ChangeNotifierProvider.value(value: _trackerProvider),
+        ChangeNotifierProvider(create: (_) => CurrencyProvider()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
       ],
-      child: Consumer2<ThemeProvider, AuthProvider>(
-        builder: (context, themeProvider, authProvider, child) {
+      child: Consumer<ThemeProvider>(
+        builder: (context, themeProvider, _) {
+          final authProvider = context.watch<AuthProvider>();
           return MaterialApp.router(
             title: 'FinWhiz',
             theme: AppTheme.lightTheme,
@@ -79,7 +81,8 @@ class _FinWhizAppState extends State<FinWhizApp> {
             routerConfig: _router,
             debugShowCheckedModeBanner: false,
             builder: (context, routedChild) {
-              if (authProvider.status == AuthStatus.unknown) {
+              final authState = authProvider.state;
+              if (authState is AuthInitial || authState is AuthValidating) {
                 return const _SplashScreen();
               }
               return routedChild!;
