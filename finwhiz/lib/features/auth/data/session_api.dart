@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import '../../../core/models/app_error.dart';
 import '../../../core/network/api_client.dart';
 
 class SessionInfo {

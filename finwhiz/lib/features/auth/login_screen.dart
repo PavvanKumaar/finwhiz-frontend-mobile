@@ -15,6 +15,7 @@ import '../../core/auth/auth_state.dart';
 import '../../core/auth/loading_key.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/theme/app_theme.dart';
+import 'widgets/google_login_button.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -106,146 +107,9 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  bool get _isLoading =>
-      context.read<AuthProvider>().state is AuthAuthenticating;
-
-  // void _login() {
-  //   if (_isLoading) return;
-
-  //   final email = _emailController.text.trim();
-  //   final password = _passwordController.text;
-
-  //   if (email.isEmpty || password.isEmpty) {
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       const SnackBar(
-  //         content: Text('Please enter email and password.'),
-  //         behavior: SnackBarBehavior.floating,
-  //       ),
-  //     );
-  //     return;
-  //   }
-
-  //   context.read<AuthProvider>().signInWithEmail(
-  //         email: email,
-  //         password: password,
-  //       );
-  // }
-  // Future<void> _login() async {
-  //   if (_isLoading) return;
-
-  //   final email = _emailController.text.trim();
-  //   final password = _passwordController.text;
-
-  //   if (email.isEmpty || password.isEmpty) {
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       const SnackBar(
-  //         content: Text('Please enter email and password.'),
-  //         behavior: SnackBarBehavior.floating,
-  //       ),
-  //     );
-  //     return;
-  //   }
-
-  //   await context.read<AuthProvider>().signInWithEmail(
-  //         email: email,
-  //         password: password,
-  //       );
-
-  //   if (!mounted) return;
-
-  //   final state = context.read<AuthProvider>().state;
-
-  //   if (state is AuthAuthenticated) {
-  //     context.go('/home'); // or '/dashboard'
-  //   } else if (state is AuthError) {
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       SnackBar(
-  //         content: Text(state.message),
-  //         behavior: SnackBarBehavior.floating,
-  //       ),
-  //     );
-  //   }
-  // }
-  Future<void> _login() async {
-    if (_isLoading) return;
-
-    final email = _emailController.text.trim();
-    final password = _passwordController.text;
-
-    // Empty field validation
-    if (email.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter email and password.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    // Email validation
-    final emailRegex = RegExp(r'^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$');
-
-    if (!emailRegex.hasMatch(email)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid email address.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    // Password validation
-    if (password.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Password must contain at least 6 characters.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    await context.read<AuthProvider>().signInWithEmail(
-          email: email,
-          password: password,
-        );
-
-    if (!mounted) return;
-
-    final state = context.read<AuthProvider>().state;
-
-    if (state is AuthAuthenticated) {
-      context.go('/home');
-    } else if (state is AuthError) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(state.message),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  }
-
-  Future<void> _signInWithGoogle() async {
-    if (_isLoading) return;
-
-    await context.read<AuthProvider>().signInWithGoogle();
-
-    if (!mounted) return;
-
-    final state = context.read<AuthProvider>().state;
-    if (state is AuthAuthenticated) {
-      context.go('/home');
-    } else if (state is AuthError) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(state.message),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
+  void _backToLogin() {
+    context.read<AuthProvider>().cancelTwoFactorLogin();
+    setState(() => _formError = null);
   }
 
   @override
@@ -372,6 +236,28 @@ class _LoginScreenState extends State<LoginScreen> {
                   primaryColor: primaryColor,
                   sc: sc,
                 ),
+
+                const SizedBox(height: 24),
+
+                // ── Divider ───────────────────────────────────────────────────────────
+                Row(
+                  children: [
+                    Expanded(child: Divider(color: outlineVariant, height: 1)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        'or',
+                        style: sc.bodySM.copyWith(color: onSurfaceVariant),
+                      ),
+                    ),
+                    Expanded(child: Divider(color: outlineVariant, height: 1)),
+                  ],
+                ),
+
+                const SizedBox(height: 24),
+
+                // ── Sign in with Google ───────────────────────────────────────────────
+                const GoogleLoginButton(),
 
                 const SizedBox(height: 16),
 

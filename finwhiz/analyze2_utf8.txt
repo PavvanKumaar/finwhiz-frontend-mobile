@@ -1,0 +1,92 @@
+﻿Analyzing finwhiz...                                            
+
+   info - The member 'user' overrides an inherited member but isn't annotated with '@override' - lib\core\auth\auth_state.dart:31:19 - annotate_overrides
+   info - The parameter name 'error' doesn't match the name 'err' in the overridden method - lib\core\network\auth_interceptor.dart:72:29 - avoid_renaming_method_parameters
+   info - The import of 'dart:typed_data' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/foundation.dart' - lib\core\providers\auth_provider.dart:4:8 - unnecessary_import
+   info - 'background' is deprecated and shouldn't be used. Use surface instead. This feature was deprecated after v3.18.0-0.1.pre - lib\core\theme\app_theme.dart:184:9 - deprecated_member_use
+   info - 'onBackground' is deprecated and shouldn't be used. Use onSurface instead. This feature was deprecated after v3.18.0-0.1.pre - lib\core\theme\app_theme.dart:187:9 - deprecated_member_use
+   info - 'MaterialStateProperty' is deprecated and shouldn't be used. Use WidgetStateProperty instead. Moved to the Widgets layer to make code available outside of Material. This feature was deprecated after v3.19.0-0.3.pre - lib\core\theme\app_theme.dart:216:21 - deprecated_member_use
+   info - 'MaterialState' is deprecated and shouldn't be used. Use WidgetState instead. Moved to the Widgets layer to make code available outside of Material. This feature was deprecated after v3.19.0-0.3.pre - lib\core\theme\app_theme.dart:217:31 - deprecated_member_use
+   info - 'MaterialStateProperty' is deprecated and shouldn't be used. Use WidgetStateProperty instead. Moved to the Widgets layer to make code available outside of Material. This feature was deprecated after v3.19.0-0.3.pre - lib\core\theme\app_theme.dart:222:21 - deprecated_member_use
+   info - 'MaterialState' is deprecated and shouldn't be used. Use WidgetState instead. Moved to the Widgets layer to make code available outside of Material. This feature was deprecated after v3.19.0-0.3.pre - lib\core\theme\app_theme.dart:223:31 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\core\theme\app_theme.dart:224:33 - deprecated_member_use
+   info - 'background' is deprecated and shouldn't be used. Use surface instead. This feature was deprecated after v3.18.0-0.1.pre - lib\core\theme\app_theme.dart:268:9 - deprecated_member_use
+   info - 'onBackground' is deprecated and shouldn't be used. Use onSurface instead. This feature was deprecated after v3.18.0-0.1.pre - lib\core\theme\app_theme.dart:271:9 - deprecated_member_use
+   info - 'MaterialStateProperty' is deprecated and shouldn't be used. Use WidgetStateProperty instead. Moved to the Widgets layer to make code available outside of Material. This feature was deprecated after v3.19.0-0.3.pre - lib\core\theme\app_theme.dart:300:21 - deprecated_member_use
+   info - 'MaterialState' is deprecated and shouldn't be used. Use WidgetState instead. Moved to the Widgets layer to make code available outside of Material. This feature was deprecated after v3.19.0-0.3.pre - lib\core\theme\app_theme.dart:301:31 - deprecated_member_use
+   info - 'MaterialStateProperty' is deprecated and shouldn't be used. Use WidgetStateProperty instead. Moved to the Widgets layer to make code available outside of Material. This feature was deprecated after v3.19.0-0.3.pre - lib\core\theme\app_theme.dart:306:21 - deprecated_member_use
+   info - 'MaterialState' is deprecated and shouldn't be used. Use WidgetState instead. Moved to the Widgets layer to make code available outside of Material. This feature was deprecated after v3.19.0-0.3.pre - lib\core\theme\app_theme.dart:307:31 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\core\theme\app_theme.dart:308:37 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\ai_assistant\ai_assistant_screen.dart:132:70 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\ai_assistant\ai_assistant_screen.dart:175:51 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\ai_assistant\ai_assistant_screen.dart:183:57 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\ai_assistant\ai_assistant_screen.dart:186:43 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\ai_assistant\ai_assistant_screen.dart:243:44 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\ai_assistant\ai_assistant_screen.dart:301:54 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\ai_assistant\ai_assistant_screen.dart:335:77 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\ai_assistant\ai_assistant_screen.dart:427:49 - deprecated_member_use
+   info - 'ApiException' is deprecated and shouldn't be used. Use ServerError or AppError instead - lib\features\ai_assistant\data\chat_api.dart:16:15 - deprecated_member_use_from_same_package
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\analytics\analytics_screen.dart:182:53 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\analytics\analytics_screen.dart:247:45 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\analytics\analytics_screen.dart:313:43 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\analytics\analytics_screen.dart:373:43 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\analytics\analytics_screen.dart:447:43 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\analytics\analytics_screen.dart:507:33 - deprecated_member_use
+warning - The value of the local variable 'idToken' isn't used - lib\features\auth\data\auth_repository.dart:158:11 - unused_local_variable
+   info - Use 'const' with the constructor to improve performance - lib\features\auth\login_screen.dart:245:21 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\auth\login_screen.dart:245:37 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\auth\login_screen.dart:253:21 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\auth\login_screen.dart:253:37 - prefer_const_constructors
+  error - The named parameter 'isLoading' isn't defined - lib\features\auth\login_screen.dart:261:19 - undefined_named_parameter
+  error - The named parameter 'error' isn't defined - lib\features\auth\login_screen.dart:262:19 - undefined_named_parameter
+   info - Use 'const' with the constructor to improve performance - lib\features\auth\presentation\widgets\signup_step_identity.dart:237:13 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\auth\presentation\widgets\signup_step_identity.dart:237:29 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\auth\presentation\widgets\signup_step_identity.dart:245:13 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\auth\presentation\widgets\signup_step_identity.dart:245:29 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\budget\budget_screen.dart:69:68 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\budget\budget_screen.dart:89:55 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\budget\budget_screen.dart:123:57 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\budget\budget_screen.dart:161:57 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\features\budget\budget_screen.dart:175:141 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\budget\budget_screen.dart:181:127 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\budget\budget_screen.dart:203:51 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\features\budget\budget_screen.dart:222:137 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\budget\budget_screen.dart:263:84 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\budget\budget_screen.dart:275:53 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\budget\budget_screen.dart:277:72 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\budget\budget_screen.dart:345:86 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\home\main_layout.dart:82:70 - deprecated_member_use
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\profile\profile_screen.dart:93:25 - deprecated_member_use
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\profile\profile_screen.dart:119:29 - deprecated_member_use
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\profile\profile_screen.dart:154:25 - deprecated_member_use
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\profile\profile_screen.dart:164:25 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\features\profile\profile_screen.dart:453:13 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\profile\profile_screen.dart:455:13 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\profile\profile_screen.dart:457:13 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\add_asset_screen.dart:221:21 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\add_asset_screen.dart:245:33 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\add_asset_screen.dart:261:33 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\add_asset_screen.dart:276:33 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\add_asset_screen.dart:292:33 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\add_asset_screen.dart:318:23 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\add_asset_screen.dart:335:33 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\add_asset_screen.dart:351:33 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\add_asset_screen.dart:365:23 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\add_asset_screen.dart:374:23 - prefer_const_constructors
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\tracker\add_asset_screen.dart:548:7 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\add_emi_screen.dart:101:13 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\add_emi_screen.dart:103:9 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\add_emi_screen.dart:104:6 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\add_emi_screen.dart:346:13 - prefer_const_constructors
+   info - 'ApiException' is deprecated and shouldn't be used. Use ServerError or AppError instead - lib\features\tracker\data\stock_api.dart:58:15 - deprecated_member_use_from_same_package
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\emergency_fund_screen.dart:169:15 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\emergency_fund_screen.dart:286:11 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\emergency_fund_screen.dart:347:16 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\tracker\tracker_screen.dart:182:11 - prefer_const_constructors
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\transactions\add_transaction_sheet.dart:185:13 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\shared\widgets\custom_app_bar.dart:85:59 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\shared\widgets\custom_app_bar.dart:94:59 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\shared\widgets\widgets.dart:138:36 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\shared\widgets\widgets.dart:163:36 - deprecated_member_use
+   info - 'ApiException' is deprecated and shouldn't be used. Use ServerError or AppError instead - test\core\models\app_error_test.dart:109:21 - deprecated_member_use_from_same_package
+

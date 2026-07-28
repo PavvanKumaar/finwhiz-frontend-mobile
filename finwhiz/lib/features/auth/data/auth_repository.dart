@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:google_sign_in/google_sign_in.dart';
+
 import '../../../core/models/app_error.dart';
 import '../../../core/models/user_model.dart';
 import '../../../core/network/token_storage.dart';
@@ -31,21 +33,33 @@ class AuthLoginResult {
   }) : requiresTwoFactor = false;
 }
 
+/// Thrown when the user dismisses the Google account picker without selecting.
+/// The [AuthProvider] catches this and returns to [AuthUnauthenticated] silently
+/// (no error banner is shown — cancellation is intentional user action).
+class GoogleSignInCancelledError implements Exception {
+  const GoogleSignInCancelledError();
+  @override
+  String toString() => 'Google Sign-In was cancelled.';
+}
+
 class AuthRepository {
   AuthRepository({
     AuthApi? authApi,
     SessionApiInterface? sessionApi,
     SignupApiInterface? signupApi,
     TokenStorage? tokenStorage,
+    GoogleSignIn? googleSignIn,
   })  : _authApi = authApi ?? AuthApi(),
         _sessionApi = sessionApi ?? SessionApiStub(),
         _signupApi = signupApi,
-        _tokenStorage = tokenStorage ?? TokenStorage.instance;
+        _tokenStorage = tokenStorage ?? TokenStorage.instance,
+        _googleSignIn = googleSignIn ?? GoogleSignIn(scopes: ['email', 'profile']);
 
   final AuthApi _authApi;
   final SessionApiInterface _sessionApi;
   final SignupApiInterface? _signupApi;
   final TokenStorage _tokenStorage;
+  final GoogleSignIn _googleSignIn;
 
   Future<AuthSessionPair> validateSession() async {
     final session = await _sessionApi.getSession();
@@ -81,6 +95,7 @@ class AuthRepository {
   Future<void> logout() async {
     try {
       await _sessionApi.revokeAllSessions();
+      await _googleSignIn.signOut();
     } catch (_) {
       // Ignore network errors during logout cleanup
     }
@@ -89,6 +104,7 @@ class AuthRepository {
 
   Future<void> logoutAll() async {
     await _sessionApi.revokeAllSessions();
+    await _googleSignIn.signOut();
     await _tokenStorage.clear();
   }
 
@@ -113,11 +129,52 @@ class AuthRepository {
     return _signupApi!.verifyOtp(OtpVerifyRequest(email: email, code: code));
   }
 
+  /// Launches the Google account picker and authenticates the user.
+  ///
+  /// Throws [GoogleSignInCancelledError] if the user dismisses the picker.
+  /// Throws [AppError] subtypes for network / auth failures.
+  /// On success, calls the backend (or stub) to create/retrieve the user record
+  /// and returns a full [AuthSessionPair].
   Future<AuthSessionPair> loginWithOAuth(OAuthProviderConfig config) async {
-    if (_signupApi == null) {
-      throw const ServerError('SignupApi not configured');
+    // ── 1. Open Google account picker ────────────────────────────────────────
+    GoogleSignInAccount? account;
+    try {
+      account = await _googleSignIn.signIn();
+    } catch (e) {
+      final msg = e.toString().toLowerCase();
+      if (msg.contains('cancel') || msg.contains('dismiss') || msg.contains('network_error').toString() == 'false') {
+        throw const GoogleSignInCancelledError();
+      }
+      throw ServerError('Google Sign-In failed: $e');
     }
-    final user = await _signupApi!.signupWithGoogle();
+
+    // User closed the picker without choosing an account
+    if (account == null) {
+      throw const GoogleSignInCancelledError();
+    }
+
+    // ── 2. Retrieve the ID token for backend submission ───────────────────────
+    final auth = await account.authentication;
+    final idToken = auth.idToken;
+
+    // ── 3. Send to backend (stub: returns a mock UserModel) ──────────────────
+    // When the real backend exists, swap AuthApiStub → RemoteAuthApi which
+    // calls POST /auth/google with the idToken and returns real session tokens.
+    UserModel user;
+    if (_signupApi != null) {
+      user = await _signupApi!.signupWithGoogle();
+    } else {
+      // Minimal fallback: build user from the Google account directly
+      user = UserModel(
+        id: account.email.hashCode.abs(),
+        email: account.email,
+        fullName: account.displayName ?? account.email,
+        avatarUrl: account.photoUrl,
+        totpEnabled: false,
+      );
+    }
+
+    // ── 4. Retrieve or build a session ───────────────────────────────────────
     final session = await _sessionApi.getSession();
     return AuthSessionPair(user: user, session: session);
   }

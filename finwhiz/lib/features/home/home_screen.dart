@@ -24,7 +24,6 @@ String _greetingName(UserModel? user) {
 // (primary, success, error come from the theme; only kept here
 //  so widgets that don't yet have a BuildContext can still reference them.)
 class _FinWhizColors {
-  static const Color primaryBlue = Color(0xFF2563EB);
   static const Color success     = Color(0xFF14B8A6);
   static const Color successDark = Color(0xFF4FDBC8); // lighter for dark bg
   static const Color error       = Color(0xFFBA1A1A);
@@ -55,7 +54,7 @@ class HomeScreen extends StatelessWidget {
     final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
 
     return Scaffold(
-      backgroundColor: _FinWhizColors.background,
+      backgroundColor: theme.scaffoldBackgroundColor,
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showAddTransaction(context),
         child: const Icon(Icons.add),
@@ -92,7 +91,7 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       greetingName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         height: 28 / 20,
                         fontWeight: FontWeight.w600,
@@ -688,6 +687,8 @@ class _TransactionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme  = Theme.of(context);
+    final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
     final double amount = tx.signedAmount;
     final bool isPositive = amount > 0;
 

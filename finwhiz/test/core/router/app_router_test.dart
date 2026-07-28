@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:finwhiz/core/auth/auth_state.dart';
 import 'package:finwhiz/core/auth/user_cache_storage.dart';
 import 'package:finwhiz/core/models/app_error.dart';
 import 'package:finwhiz/core/models/user_model.dart';

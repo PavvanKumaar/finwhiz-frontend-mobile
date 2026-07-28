@@ -239,7 +239,13 @@ class _SignupPageState extends State<SignupPage>
           const SizedBox(width: 12),
           // Close
           GestureDetector(
-            onTap: () => context.pop(),
+            onTap: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/login');
+              }
+            },
             child: Container(
               width: 40,
               height: 40,

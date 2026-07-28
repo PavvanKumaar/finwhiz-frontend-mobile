@@ -5,7 +5,6 @@ import '../models/app_error.dart';
 import 'api_config.dart';
 import 'auth_interceptor.dart';
 import 'mock_admin_interceptor.dart';
-import 'token_storage.dart';
 
 @Deprecated('Use ServerError or AppError instead')
 typedef ApiException = ServerError;

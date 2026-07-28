@@ -144,7 +144,7 @@ class _HeroSavedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pct = (fund.progressRatio * 100).toStringAsFixed(0);
+    final _ = (fund.progressRatio * 100).toStringAsFixed(0);
 
     return Container(
       padding: const EdgeInsets.all(20),
