@@ -164,9 +164,25 @@ class SignupProvider extends ChangeNotifier {
   }
 
   /// Re-send OTP (only when [canResend] is true).
+  ///
+  /// Uses the backend's dedicated resend endpoint, not [sendOtp] — a second
+  /// POST /auth/register call for an email that already has an unexpired
+  /// pending registration is rejected as "already registered".
   Future<void> resendOtp() async {
     if (!canResend) return;
-    await sendOtp(email);
+    _verificationState = EmailVerificationState.sending;
+    _otpError = null;
+    notifyListeners();
+
+    try {
+      await _api.resendOtp(email);
+      _verificationState = EmailVerificationState.sent;
+      _startCooldown();
+    } catch (e) {
+      _verificationState = EmailVerificationState.failed;
+      _otpError = e.toString();
+    }
+    notifyListeners();
   }
 
   /// Verify the 6-digit code entered by the user.

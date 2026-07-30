@@ -105,6 +105,14 @@ abstract class SignupApiInterface {
   /// Send a 6-digit OTP to [email].
   Future<void> sendOtp(OtpRequest request);
 
+  /// Re-send a 6-digit OTP for an *already-pending* registration.
+  ///
+  /// Distinct from [sendOtp]: the backend's pending-registration model means
+  /// calling POST /auth/register a second time for the same (still pending)
+  /// email is rejected as "already registered" — resending uses its own
+  /// POST /auth/resend-otp endpoint instead.
+  Future<void> resendOtp(String email);
+
   /// Verify the 6-digit OTP entered by the user.
   /// Throws [OtpExpiredError] or [OtpInvalidError] on failure.
   Future<OtpVerifyResponse> verifyOtp(OtpVerifyRequest request);
@@ -161,6 +169,15 @@ class AuthApiImpl implements SignupApiInterface {
       });
     } on DioException catch (e) {
       throw _mapRegisterError(e);
+    }
+  }
+
+  @override
+  Future<void> resendOtp(String email) async {
+    try {
+      await _dio.post('/auth/resend-otp', data: {'email': email});
+    } on DioException catch (e) {
+      throw _mapResendError(e);
     }
   }
 
@@ -254,6 +271,20 @@ class AuthApiImpl implements SignupApiInterface {
     return _GenericSignupError(_detailOf(e) ?? 'Google sign-in failed. Please try again.');
   }
 
+  SignupError _mapResendError(DioException e) {
+    if (e.type == DioExceptionType.connectionError || e.error is SocketException) {
+      return const NetworkUnavailableError();
+    }
+    final detail = _detailOf(e)?.toLowerCase() ?? '';
+    if (detail.contains('no pending registration')) {
+      // Only reachable if the original OTP already expired server-side
+      // (its pending row gets deleted on expiry) — the user needs to
+      // restart signup rather than resend.
+      return const OtpExpiredError();
+    }
+    return _GenericSignupError(_detailOf(e) ?? 'Failed to resend the code. Please try again.');
+  }
+
   SignupError _mapRegisterError(DioException e) {
     if (e.type == DioExceptionType.connectionError || e.error is SocketException) {
       return const NetworkUnavailableError();
@@ -320,6 +351,12 @@ class AuthApiStub implements SignupApiInterface {
     await _delay(800);
     if (simulateNetworkError) throw const NetworkUnavailableError();
     // In stub mode: OTP is always "123456" — just succeeds.
+  }
+
+  @override
+  Future<void> resendOtp(String email) async {
+    await _delay(800);
+    if (simulateNetworkError) throw const NetworkUnavailableError();
   }
 
   @override
