@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/auth/auth_state.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../providers/signup_provider.dart';
@@ -48,18 +49,36 @@ class _SignupPageState extends State<SignupPage>
   }
 
   Future<void> _onGoogleSignup() async {
-    await context.read<SignupProvider>().signupWithGoogle();
+    final signupProvider = context.read<SignupProvider>();
+    final success = await signupProvider.signupWithGoogle();
+    if (!mounted || !success) return;
+    // A brand-new account already advanced to the Profile Details step
+    // (via notifyListeners() inside signupWithGoogle()) — nothing more to do.
+    // An existing account signing back in has no profile step to fill in.
+    if (signupProvider.lastGoogleSignInWasExisting) {
+      await context.read<AuthProvider>().validateSession();
+      if (mounted) context.go('/home');
+    }
   }
 
   Future<void> _onComplete() async {
     if (!mounted) return;
-    final signupProvider = context.read<SignupProvider>();
-    final authProvider   = context.read<AuthProvider>();
-    await authProvider.register(
-      signupProvider.email,
-      signupProvider.password,
-      fullName: signupProvider.fullName,
-    );
+    final authProvider = context.read<AuthProvider>();
+    // Registration, OTP verification, and login already happened during the
+    // Identity/Verification steps (SignupProvider.sendOtp/verifyOtp) — this
+    // just syncs AuthProvider to the session that's already been established.
+    //
+    // The Google-resumed flow is already AuthAuthenticated by this point
+    // (set when the login/signup Google button completed) — calling
+    // validateSession() again would still work, but its transient
+    // AuthValidating state makes go_router's refreshListenable briefly
+    // reroute through /loading, which (for the resumeProfile=true case)
+    // re-enters this route and recreates SignupProvider, discarding the
+    // just-completed step. Skip the redundant revalidation when we're
+    // already authenticated.
+    if (authProvider.state is! AuthAuthenticated) {
+      await authProvider.validateSession();
+    }
     if (mounted) context.go('/home');
   }
 
@@ -166,7 +185,12 @@ class _SignupPageState extends State<SignupPage>
   }
 
   Widget _buildTopBar(SystematicClarityTheme sc, SignupProvider provider, int step) {
-    const total = SignupProvider.totalSteps;
+    // A Google-resumed flow only ever shows this one step (Profile Details) —
+    // display it as "Step 2 of 2" (Google sign-in being the implicit step 1)
+    // rather than the full 4-step wizard's "Step 4 of 4", which would be
+    // misleading since steps 1-3 never happened for this user.
+    final total = provider.isGoogleResumedFlow ? 2 : SignupProvider.totalSteps;
+    final displayStep = provider.isGoogleResumedFlow ? 2 : step + 1;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
@@ -217,7 +241,7 @@ class _SignupPageState extends State<SignupPage>
                       style: sc.labelMD.copyWith(color: sc.onSurface),
                     ),
                     Text(
-                      'Step ${step + 1} of $total',
+                      'Step $displayStep of $total',
                       style: sc.bodySM,
                     ),
                   ],
@@ -226,7 +250,7 @@ class _SignupPageState extends State<SignupPage>
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
-                    value: (step + 1) / total,
+                    value: displayStep / total,
                     backgroundColor: const Color(0xFFC3C5D8).withValues(alpha: 0.4),
                     valueColor: AlwaysStoppedAnimation<Color>(sc.primary),
                     minHeight: 4,

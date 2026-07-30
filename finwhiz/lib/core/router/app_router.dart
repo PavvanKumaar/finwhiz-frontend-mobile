@@ -33,9 +33,15 @@ class AppRouter {
       final authState = authProvider.state;
 
       final isInitializing = authState is AuthInitial || authState is AuthValidating;
+      // /signup?resumeProfile=true is reached by an *already-authenticated*
+      // new Google user (from the login screen's button) to fill in Profile
+      // Details — it must not be treated as a pre-auth route or the
+      // AuthAuthenticated branch below would bounce it straight to /home.
+      final isSignupResumeProfile =
+          location == '/signup' && state.uri.queryParameters['resumeProfile'] == 'true';
       final isPublicRoute = location == '/login' ||
           location == '/register' ||
-          location == '/signup';
+          (location == '/signup' && !isSignupResumeProfile);
 
       if (isInitializing) {
         if (location != '/loading') {
@@ -46,18 +52,30 @@ class AppRouter {
       }
 
       if (location == '/loading') {
+        // Compare on the path only — a target like '/signup?resumeProfile=true'
+        // must still match '/signup' here, or it survives past this guard as
+        // if it were some arbitrary deep link and bounces the (already
+        // authenticated) resume-profile flow back into '/signup' in a loop
+        // instead of falling through to '/home'.
+        final targetPath = intendedLocation == null ? null : Uri.parse(intendedLocation!).path;
+        final isTargetExcluded = targetPath == null ||
+            targetPath == '/loading' ||
+            targetPath == '/login' ||
+            targetPath == '/register' ||
+            targetPath == '/signup';
+
         if (authState is AuthAuthenticated) {
           final target = intendedLocation;
           intendedLocation = null;
-          if (target != null && target != '/loading' && target != '/login' && target != '/register' && target != '/signup') {
+          if (!isTargetExcluded) {
             return target;
           }
           return '/home';
         }
         final target = intendedLocation;
         intendedLocation = null;
-        if (target != null && target != '/loading' && target != '/login' && target != '/register' && target != '/signup') {
-          return '/login?returnTo=${Uri.encodeComponent(target)}';
+        if (!isTargetExcluded) {
+          return '/login?returnTo=${Uri.encodeComponent(target!)}';
         }
         return '/login';
       }
@@ -98,10 +116,23 @@ class AppRouter {
       //        so state is isolated to the signup flow and disposed on exit.
       GoRoute(
         path: '/signup',
-        builder: (context, state) => ChangeNotifierProvider(
-          create: (_) => SignupProvider(),
-          child: const SignupPage(),
-        ),
+        builder: (context, state) {
+          final resumeProfile = state.uri.queryParameters['resumeProfile'] == 'true';
+          return ChangeNotifierProvider(
+            create: (context) {
+              final provider = SignupProvider();
+              // A new account created via the login screen's Google button
+              // (see google_login_button.dart) already completed the backend
+              // exchange + login — just seed the wizard at Profile Details.
+              if (resumeProfile) {
+                final user = context.read<AuthProvider>().currentUser;
+                if (user != null) provider.resumeAtProfileStep(user: user);
+              }
+              return provider;
+            },
+            child: const SignupPage(),
+          );
+        },
       ),
       GoRoute(
         path: '/home',

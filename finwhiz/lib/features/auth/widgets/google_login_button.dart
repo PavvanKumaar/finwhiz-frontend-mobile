@@ -8,6 +8,7 @@
 //   • Labeled "Continue with Google"
 //   • Scale micro-animation on tap (matches _LoginButton behaviour)
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -15,6 +16,7 @@ import 'package:provider/provider.dart';
 import '../../../core/auth/loading_key.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../data/google_web_button.dart';
 import '../data/oauth_config.dart';
 
 class GoogleLoginButton extends StatefulWidget {
@@ -63,14 +65,31 @@ class _GoogleLoginButtonState extends State<GoogleLoginButton>
       ),
     );
     if (!context.mounted) return;
+    if (success) _navigateAfterSuccess(context, auth);
+  }
 
-    if (success) {
-      final returnTo = GoRouterState.of(context).uri.queryParameters['returnTo'];
-      if (returnTo != null && returnTo.isNotEmpty) {
-        context.go(returnTo);
-      } else {
-        context.go('/home');
-      }
+  Future<void> _handleWebIdToken(String idToken) async {
+    final context = this.context;
+    final auth = context.read<AuthProvider>();
+    final success = await auth.completeGoogleLogin(idToken);
+    if (!context.mounted) return;
+    if (success) _navigateAfterSuccess(context, auth);
+  }
+
+  void _navigateAfterSuccess(BuildContext context, AuthProvider auth) {
+    // A brand-new account (first time signing in via the login screen's
+    // Google button) still needs the Profile Details step from the signup
+    // wizard — route there instead of home. app_router.dart seeds the
+    // wizard's SignupProvider at that step via resumeAtProfileStep().
+    if (auth.lastGoogleSignInWasNewUser) {
+      context.go('/signup?resumeProfile=true');
+      return;
+    }
+    final returnTo = GoRouterState.of(context).uri.queryParameters['returnTo'];
+    if (returnTo != null && returnTo.isNotEmpty) {
+      context.go(returnTo);
+    } else {
+      context.go('/home');
     }
   }
 
@@ -90,6 +109,20 @@ class _GoogleLoginButtonState extends State<GoogleLoginButton>
 
     return Column(
       children: [
+        // Web's signIn() can't reliably produce an idToken (see
+        // google_web_button_web.dart) — Google's own rendered button is the
+        // only web path that yields one. Android/iOS/desktop keep the
+        // custom-styled button below, where signIn() works normally.
+        if (kIsWeb)
+          buildGoogleWebButton(
+            onIdToken: _handleWebIdToken,
+            onError: (e) {
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                SnackBar(content: Text('Google sign-in failed: $e')),
+              );
+            },
+          )
+        else
         GestureDetector(
           onTapDown: (_) { if (!isDisabled) _ctrl.forward(); },
           onTapUp:   (_) { if (!isDisabled) _ctrl.reverse(); },

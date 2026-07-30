@@ -37,7 +37,7 @@ enum EmailVerificationState {
 
 class SignupProvider extends ChangeNotifier {
   SignupProvider({SignupApiInterface? api})
-      : _api = api ?? const AuthApiStub();
+      : _api = api ?? AuthApiImpl();
 
   final SignupApiInterface _api;
 
@@ -46,7 +46,14 @@ class SignupProvider extends ChangeNotifier {
   int get currentStep => _currentStep;
   static const int totalSteps = 4;
 
-  bool get canGoBack => _currentStep > 0;
+  // True when Google sign-in (from either button) skipped straight to
+  // Profile Details for a new account — there's no Identity/Verification/
+  // Security step to go "back" to, and the top bar shows a 2-step count
+  // ("Sign in with Google" → "Your Profile") instead of 4.
+  bool _isGoogleResumedFlow = false;
+  bool get isGoogleResumedFlow => _isGoogleResumedFlow;
+
+  bool get canGoBack => _currentStep > 0 && !_isGoogleResumedFlow;
   bool get isLastStep => _currentStep == totalSteps - 1;
 
   void goToStep(int step) {
@@ -120,6 +127,12 @@ class SignupProvider extends ChangeNotifier {
   UserModel? _createdUser;
   UserModel? get createdUser => _createdUser;
 
+  // Set by signupWithGoogle/completeGoogleSignup — true means the account
+  // already existed, so the caller (signup_page.dart) should skip the
+  // Profile Details step and just route straight home.
+  bool _lastGoogleSignInWasExisting = false;
+  bool get lastGoogleSignInWasExisting => _lastGoogleSignInWasExisting;
+
   // ── Derived helpers ────────────────────────────────────────────────────────
   bool get isEmailVerified => _verificationState == EmailVerificationState.verified;
 
@@ -140,7 +153,7 @@ class SignupProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _api.sendOtp(OtpRequest(email: emailAddress));
+      await _api.sendOtp(OtpRequest(email: emailAddress, password: password, fullName: fullName));
       _verificationState = EmailVerificationState.sent;
       _startCooldown();
     } catch (e) {
@@ -164,7 +177,7 @@ class SignupProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final resp = await _api.verifyOtp(OtpVerifyRequest(email: email, code: code));
+      final resp = await _api.verifyOtp(OtpVerifyRequest(email: email, code: code, password: password));
       _otpToken = resp.token;
       _verificationState = EmailVerificationState.verified;
       _cancelCooldown();
@@ -222,13 +235,17 @@ class SignupProvider extends ChangeNotifier {
   Future<bool> signupWithGoogle() async {
     _setLoading(true);
     try {
-      _createdUser = await _api.signupWithGoogle();
+      final result = await _api.signupWithGoogle();
+      _createdUser = result.user;
+      _lastGoogleSignInWasExisting = !result.isNewUser;
       // Pre-populate identity from Google result
       email = _createdUser!.email;
       fullName = _createdUser!.fullName ?? '';
       _signupError = null;
       _verificationState = EmailVerificationState.verified; // Google = pre-verified
       // Skip Identity (0) + Verification (1) + Security (2) → jump to Profile (3)
+      // (an existing account skips this step entirely — see lastGoogleSignInWasExisting)
+      _isGoogleResumedFlow = result.isNewUser;
       _currentStep = 3;
       notifyListeners();
       return true;
@@ -239,6 +256,49 @@ class SignupProvider extends ChangeNotifier {
     } finally {
       _setLoading(false);
     }
+  }
+
+  /// Web counterpart to [signupWithGoogle] — the rendered Google button
+  /// (google_web_button_web.dart) obtains its own idToken via
+  /// GoogleSignIn.onCurrentUserChanged, so this just does the backend
+  /// exchange + wizard state update, without invoking the picker itself.
+  Future<bool> completeGoogleSignup(String idToken) async {
+    _setLoading(true);
+    try {
+      final result = await _api.exchangeGoogleIdToken(idToken);
+      _createdUser = result.user;
+      _lastGoogleSignInWasExisting = !result.isNewUser;
+      email = _createdUser!.email;
+      fullName = _createdUser!.fullName ?? '';
+      _signupError = null;
+      _verificationState = EmailVerificationState.verified;
+      _isGoogleResumedFlow = result.isNewUser;
+      _currentStep = 3;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _signupError = e.toString();
+      notifyListeners();
+      return false;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Entry point for a new account created via the *login* screen's Google
+  /// button (google_login_button.dart) — that flow already completed the
+  /// backend exchange + login via AuthProvider, so this just seeds the
+  /// wizard's state and jumps straight to Profile Details, with no further
+  /// API call of its own.
+  void resumeAtProfileStep({required UserModel user}) {
+    _createdUser = user;
+    _lastGoogleSignInWasExisting = false;
+    _isGoogleResumedFlow = true;
+    email = user.email;
+    fullName = user.fullName ?? '';
+    _verificationState = EmailVerificationState.verified;
+    _currentStep = 3;
+    notifyListeners();
   }
 
   /// Complete final submission from Profile step.

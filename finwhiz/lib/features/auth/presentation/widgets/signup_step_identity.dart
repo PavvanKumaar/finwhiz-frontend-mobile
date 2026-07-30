@@ -10,10 +10,14 @@
 //   • "Sign up with Google" outlined button — bg: #ffffff, border: #c3c5d8
 //   Input border radius: 8px (rounded-lg in stitch); button radius: 8px.
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/providers/auth_provider.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../data/google_web_button.dart';
 import '../../providers/signup_provider.dart';
 
 class SignupStepIdentity extends StatefulWidget {
@@ -117,6 +121,19 @@ class _SignupStepIdentityState extends State<SignupStepIdentity> {
     }
 
     widget.onContinue();
+  }
+
+  Future<void> _onWebGoogleIdToken(String idToken) async {
+    final signupProvider = context.read<SignupProvider>();
+    final success = await signupProvider.completeGoogleSignup(idToken);
+    if (!mounted || !success) return;
+    // A brand-new account already advanced to the Profile Details step
+    // (via notifyListeners() inside completeGoogleSignup()) — nothing more
+    // to do. An existing account signing back in has no profile step to fill in.
+    if (signupProvider.lastGoogleSignInWasExisting) {
+      await context.read<AuthProvider>().validateSession();
+      if (mounted) context.go('/home');
+    }
   }
 
   @override
@@ -249,13 +266,27 @@ class _SignupStepIdentityState extends State<SignupStepIdentity> {
         const SizedBox(height: 24),
 
         // ── Sign up with Google ───────────────────────────────────────────────
-        _GoogleSignupButton(
-          isLoading: provider.isLoading,
-          error: provider.signupError,
-          onTap: widget.onGoogleSignup,
-          outlineVariant: outlineVariant,
-          sc: sc,
-        ),
+        // Web's signIn() can't reliably produce an idToken (see
+        // google_web_button_web.dart) — Google's own rendered button is the
+        // only web path that yields one. Android/iOS keep the custom-styled
+        // button below, where signIn() works normally.
+        if (kIsWeb)
+          buildGoogleWebButton(
+            onIdToken: _onWebGoogleIdToken,
+            onError: (e) {
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                SnackBar(content: Text('Google sign-in failed: $e')),
+              );
+            },
+          )
+        else
+          _GoogleSignupButton(
+            isLoading: provider.isLoading,
+            error: provider.signupError,
+            onTap: widget.onGoogleSignup,
+            outlineVariant: outlineVariant,
+            sc: sc,
+          ),
       ],
     );
   }

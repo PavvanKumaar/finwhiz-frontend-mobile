@@ -59,9 +59,15 @@ class FakeSignupApi implements SignupApiInterface {
   }
 
   @override
-  Future<UserModel> signupWithGoogle() async {
+  Future<GoogleAuthResult> signupWithGoogle() async {
     if (errorToThrow != null) throw errorToThrow!;
-    return UserModel(id: 3, email: 'google@example.com');
+    return GoogleAuthResult(user: UserModel(id: 3, email: 'google@example.com'), isNewUser: true);
+  }
+
+  @override
+  Future<GoogleAuthResult> exchangeGoogleIdToken(String idToken) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    return GoogleAuthResult(user: UserModel(id: 3, email: 'google@example.com'), isNewUser: true);
   }
 }
 
@@ -127,8 +133,8 @@ void main() {
         brandColor: Color(0xFF000000),
       );
       final res = await repo.loginWithOAuth(config);
-      expect(res.user.email, 'google@example.com');
-      expect(res.session.device, isNotEmpty);
+      expect(res.pair.user.email, 'google@example.com');
+      expect(res.pair.session.device, isNotEmpty);
     });
   });
 }

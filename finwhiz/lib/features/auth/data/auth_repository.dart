@@ -33,6 +33,13 @@ class AuthLoginResult {
   }) : requiresTwoFactor = false;
 }
 
+class GoogleLoginResult {
+  final AuthSessionPair pair;
+  final bool isNewUser;
+
+  const GoogleLoginResult({required this.pair, required this.isNewUser});
+}
+
 /// Thrown when the user dismisses the Google account picker without selecting.
 /// The [AuthProvider] catches this and returns to [AuthUnauthenticated] silently
 /// (no error banner is shown — cancellation is intentional user action).
@@ -134,8 +141,8 @@ class AuthRepository {
   /// Throws [GoogleSignInCancelledError] if the user dismisses the picker.
   /// Throws [AppError] subtypes for network / auth failures.
   /// On success, calls the backend (or stub) to create/retrieve the user record
-  /// and returns a full [AuthSessionPair].
-  Future<AuthSessionPair> loginWithOAuth(OAuthProviderConfig config) async {
+  /// and returns a full [AuthSessionPair] plus whether the account was new.
+  Future<GoogleLoginResult> loginWithOAuth(OAuthProviderConfig config) async {
     // ── 1. Open Google account picker ────────────────────────────────────────
     GoogleSignInAccount? account;
     try {
@@ -156,26 +163,26 @@ class AuthRepository {
     // ── 2. Retrieve the ID token for backend submission ───────────────────────
     final auth = await account.authentication;
     final idToken = auth.idToken;
-
-    // ── 3. Send to backend (stub: returns a mock UserModel) ──────────────────
-    // When the real backend exists, swap AuthApiStub → RemoteAuthApi which
-    // calls POST /auth/google with the idToken and returns real session tokens.
-    UserModel user;
-    if (_signupApi != null) {
-      user = await _signupApi!.signupWithGoogle();
-    } else {
-      // Minimal fallback: build user from the Google account directly
-      user = UserModel(
-        id: account.email.hashCode.abs(),
-        email: account.email,
-        fullName: account.displayName ?? account.email,
-        avatarUrl: account.photoUrl,
-        totpEnabled: false,
-      );
+    if (idToken == null) {
+      throw const ServerError('Google Sign-In did not return an ID token.');
     }
 
-    // ── 4. Retrieve or build a session ───────────────────────────────────────
-    final session = await _sessionApi.getSession();
-    return AuthSessionPair(user: user, session: session);
+    return loginWithGoogleIdToken(idToken);
+  }
+
+  /// Exchanges an already-obtained Google ID token for a real session.
+  ///
+  /// Used directly by the web rendered-button flow (google_web_button_web.dart),
+  /// which obtains its idToken via GoogleSignIn.onCurrentUserChanged rather
+  /// than a picker Future — [loginWithOAuth] delegates here too once it has
+  /// its own idToken, so both paths share the same backend exchange logic.
+  Future<GoogleLoginResult> loginWithGoogleIdToken(String idToken) async {
+    // POST /auth/google verifies the token server-side and returns a real
+    // access/refresh token pair (TokenStorage is populated as a side effect).
+    final tokens = await _authApi.loginWithGoogle(idToken);
+
+    // Fetch the now-authenticated user + session.
+    final pair = await validateSession();
+    return GoogleLoginResult(pair: pair, isNewUser: tokens.isNewUser);
   }
 }

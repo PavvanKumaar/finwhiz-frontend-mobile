@@ -9,13 +9,17 @@ import '../../../core/network/token_storage.dart';
 class AuthTokens {
   final String accessToken;
   final String refreshToken;
+  // Only ever true from POST /auth/google, when the backend just created
+  // the account. Absent (false) on every other token-issuing endpoint.
+  final bool isNewUser;
 
-  AuthTokens({required this.accessToken, required this.refreshToken});
+  AuthTokens({required this.accessToken, required this.refreshToken, this.isNewUser = false});
 
   factory AuthTokens.fromJson(Map<String, dynamic> json) {
     return AuthTokens(
       accessToken: json['access_token'] as String,
       refreshToken: json['refresh_token'] as String,
+      isNewUser: json['is_new_user'] as bool? ?? false,
     );
   }
 }
@@ -85,6 +89,23 @@ class AuthApi {
         refreshToken: tokens.refreshToken,
       );
       return LoginResult.tokens(tokens);
+    } on DioException catch (e) {
+      throw mapDioError(e);
+    }
+  }
+
+  /// Exchanges a verified Google ID token for a real session — POSTs to
+  /// `/auth/google`, which validates the token server-side and returns a
+  /// token pair (the backend creates the user on first sign-in).
+  Future<AuthTokens> loginWithGoogle(String idToken) async {
+    try {
+      final response = await _dio.post('/auth/google', data: {'id_token': idToken});
+      final tokens = AuthTokens.fromJson(response.data as Map<String, dynamic>);
+      await TokenStorage.instance.saveTokens(
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+      );
+      return tokens;
     } on DioException catch (e) {
       throw mapDioError(e);
     }

@@ -5,27 +5,49 @@
 // (main.dart) — no changes needed in signup_page.dart, otp_popup.dart, or
 // google_signup_button.dart once the real backend exists.
 
+import 'dart:io' show SocketException;
+
+import 'package:dio/dio.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+
 import '../../../core/models/user_model.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/network/token_storage.dart';
 
 // ---------------------------------------------------------------------------
 // §1.1  Request / Response models
 // ---------------------------------------------------------------------------
 
 class OtpRequest {
-  const OtpRequest({required this.email});
+  const OtpRequest({required this.email, this.password, this.fullName});
   final String email;
+  // Backend registration is pending-registration-based: creating the OTP
+  // *is* the registration call, so it needs the password/name up front.
+  final String? password;
+  final String? fullName;
 }
 
 class OtpVerifyRequest {
-  const OtpVerifyRequest({required this.email, required this.code});
+  const OtpVerifyRequest({required this.email, required this.code, this.password});
   final String email;
   final String code;
+  // Needed to log in immediately after verification — the backend's
+  // verify-otp call creates the user but doesn't itself return tokens.
+  final String? password;
 }
 
 class OtpVerifyResponse {
   const OtpVerifyResponse({required this.verified, this.token});
   final bool verified;
   final String? token; // session token returned by real backend
+}
+
+class GoogleAuthResult {
+  const GoogleAuthResult({required this.user, required this.isNewUser});
+  final UserModel user;
+  // True only when the backend just created this account — callers use it
+  // to decide whether to route into profile completion or straight home.
+  final bool isNewUser;
 }
 
 class SignupRequest {
@@ -92,8 +114,180 @@ abstract class SignupApiInterface {
   Future<UserModel> signupWithEmail(SignupRequest request);
 
   /// OAuth signup via Google — email is pre-verified, bypasses OTP.
-  /// Returns the created/existing [UserModel].
-  Future<UserModel> signupWithGoogle();
+  /// Returns the created/existing user plus whether the account was new.
+  Future<GoogleAuthResult> signupWithGoogle();
+
+  /// Exchanges an already-obtained Google ID token for a session.
+  ///
+  /// Used by the web rendered-button flow (google_web_button_web.dart),
+  /// which obtains its idToken via GoogleSignIn.onCurrentUserChanged rather
+  /// than [signupWithGoogle]'s picker Future — [signupWithGoogle] delegates
+  /// here too once it has its own idToken, so both paths share this logic.
+  Future<GoogleAuthResult> exchangeGoogleIdToken(String idToken);
+}
+
+// ---------------------------------------------------------------------------
+// AuthApiImpl — real backend, wired against the pending-registration +
+// email-OTP flow implemented in app/controllers/auth_controller.py:
+//   sendOtp()      -> POST /auth/register     (creates the pending row + emails the code)
+//   verifyOtp()    -> POST /auth/verify-otp    (creates the real user)
+//                   -> POST /auth/login        (verify-otp returns no tokens, so log in
+//                                                right after using the password captured
+//                                                at sendOtp() time)
+//   signupWithEmail() -> GET /auth/me          (registration is already complete by this
+//                                                point; this just returns the current user)
+// ---------------------------------------------------------------------------
+
+class _GenericSignupError extends SignupError {
+  const _GenericSignupError(super.message);
+}
+
+class AuthApiImpl implements SignupApiInterface {
+  AuthApiImpl({Dio? dio, TokenStorage? tokenStorage})
+      : _dio = dio ?? ApiClient.instance.backend,
+        _tokenStorage = tokenStorage ?? TokenStorage.instance;
+
+  final Dio _dio;
+  final TokenStorage _tokenStorage;
+
+  @override
+  Future<void> sendOtp(OtpRequest request) async {
+    try {
+      await _dio.post('/auth/register', data: {
+        'email': request.email,
+        'password': request.password,
+        if (request.fullName != null && request.fullName!.isNotEmpty)
+          'full_name': request.fullName,
+      });
+    } on DioException catch (e) {
+      throw _mapRegisterError(e);
+    }
+  }
+
+  @override
+  Future<OtpVerifyResponse> verifyOtp(OtpVerifyRequest request) async {
+    try {
+      await _dio.post('/auth/verify-otp', data: {
+        'email': request.email,
+        'code': request.code,
+      });
+    } on DioException catch (e) {
+      throw _mapVerifyError(e);
+    }
+
+    if (request.password == null) {
+      return const OtpVerifyResponse(verified: true);
+    }
+    try {
+      final loginResponse = await _dio.post('/auth/login', data: {
+        'email': request.email,
+        'password': request.password,
+      });
+      final data = loginResponse.data as Map<String, dynamic>;
+      final accessToken = data['access_token'] as String?;
+      final refreshToken = data['refresh_token'] as String?;
+      if (accessToken != null && refreshToken != null) {
+        await _tokenStorage.saveTokens(accessToken: accessToken, refreshToken: refreshToken);
+      }
+      return OtpVerifyResponse(verified: true, token: accessToken);
+    } on DioException {
+      // The user account was created either way — login can be retried
+      // from the login screen if this immediate login attempt fails.
+      return const OtpVerifyResponse(verified: true);
+    }
+  }
+
+  @override
+  Future<UserModel> signupWithEmail(SignupRequest request) async {
+    try {
+      final response = await _dio.get('/auth/me');
+      return UserModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw mapDioError(e);
+    }
+  }
+
+  @override
+  Future<GoogleAuthResult> signupWithGoogle() async {
+    final googleSignIn = GoogleSignIn(scopes: const ['email', 'profile']);
+    final account = await googleSignIn.signIn();
+    if (account == null) {
+      throw const _GenericSignupError('Google sign-in was cancelled.');
+    }
+    final auth = await account.authentication;
+    final idToken = auth.idToken;
+    if (idToken == null) {
+      throw const _GenericSignupError('Google sign-in did not return an ID token.');
+    }
+
+    return exchangeGoogleIdToken(idToken);
+  }
+
+  @override
+  Future<GoogleAuthResult> exchangeGoogleIdToken(String idToken) async {
+    bool isNewUser = false;
+    try {
+      final response = await _dio.post('/auth/google', data: {'id_token': idToken});
+      final data = response.data as Map<String, dynamic>;
+      final accessToken = data['access_token'] as String?;
+      final refreshToken = data['refresh_token'] as String?;
+      isNewUser = data['is_new_user'] as bool? ?? false;
+      if (accessToken != null && refreshToken != null) {
+        await _tokenStorage.saveTokens(accessToken: accessToken, refreshToken: refreshToken);
+      }
+    } on DioException catch (e) {
+      throw _mapGoogleError(e);
+    }
+
+    final meResponse = await _dio.get('/auth/me');
+    final user = UserModel.fromJson(meResponse.data as Map<String, dynamic>);
+    return GoogleAuthResult(user: user, isNewUser: isNewUser);
+  }
+
+  SignupError _mapGoogleError(DioException e) {
+    if (e.type == DioExceptionType.connectionError || e.error is SocketException) {
+      return const NetworkUnavailableError();
+    }
+    if (e.response?.statusCode == 409) {
+      return const EmailAlreadyExistsError();
+    }
+    return _GenericSignupError(_detailOf(e) ?? 'Google sign-in failed. Please try again.');
+  }
+
+  SignupError _mapRegisterError(DioException e) {
+    if (e.type == DioExceptionType.connectionError || e.error is SocketException) {
+      return const NetworkUnavailableError();
+    }
+    final status = e.response?.statusCode;
+    final detail = _detailOf(e)?.toLowerCase() ?? '';
+    if (status == 400 && detail.contains('already registered')) {
+      return const EmailAlreadyExistsError();
+    }
+    if (status == 422) {
+      return const WeakPasswordError();
+    }
+    return _GenericSignupError(_detailOf(e) ?? 'Registration failed. Please try again.');
+  }
+
+  SignupError _mapVerifyError(DioException e) {
+    if (e.type == DioExceptionType.connectionError || e.error is SocketException) {
+      return const NetworkUnavailableError();
+    }
+    final detail = _detailOf(e)?.toLowerCase() ?? '';
+    if (detail.contains('expired')) {
+      return const OtpExpiredError();
+    }
+    if (e.response?.statusCode == 429 || detail.contains('invalid') || detail.contains('too many')) {
+      return const OtpInvalidError();
+    }
+    return _GenericSignupError(_detailOf(e) ?? 'Verification failed. Please try again.');
+  }
+
+  String? _detailOf(DioException e) {
+    final data = e.response?.data;
+    if (data is Map && data['detail'] != null) return data['detail'].toString();
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -150,13 +344,30 @@ class AuthApiStub implements SignupApiInterface {
   }
 
   @override
-  Future<UserModel> signupWithGoogle() async {
+  Future<GoogleAuthResult> signupWithGoogle() async {
     await _delay(800);
     if (simulateNetworkError) throw const NetworkUnavailableError();
-    return UserModel(
-      id: DateTime.now().millisecondsSinceEpoch,
-      email: 'google.user@gmail.com',
-      fullName: 'Google User',
+    return GoogleAuthResult(
+      user: UserModel(
+        id: DateTime.now().millisecondsSinceEpoch,
+        email: 'google.user@gmail.com',
+        fullName: 'Google User',
+      ),
+      isNewUser: true,
+    );
+  }
+
+  @override
+  Future<GoogleAuthResult> exchangeGoogleIdToken(String idToken) async {
+    await _delay(800);
+    if (simulateNetworkError) throw const NetworkUnavailableError();
+    return GoogleAuthResult(
+      user: UserModel(
+        id: DateTime.now().millisecondsSinceEpoch,
+        email: 'google.user@gmail.com',
+        fullName: 'Google User',
+      ),
+      isNewUser: true,
     );
   }
 

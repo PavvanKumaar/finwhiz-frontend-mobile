@@ -44,6 +44,13 @@ class AuthProvider extends ChangeNotifier {
 
   UserModel? _cachedUser;
   UserModel? get currentUser => _state.user ?? _cachedUser;
+
+  // Set right before loginWithOAuth/completeGoogleLogin return true — tells
+  // the caller whether to route into profile completion (new account) or
+  // straight home (existing account signing in again).
+  bool _lastGoogleSignInWasNewUser = false;
+  bool get lastGoogleSignInWasNewUser => _lastGoogleSignInWasNewUser;
+
   String? get errorMessage =>
       _state is AuthErrorState ? (_state as AuthErrorState).error.toString() : null;
 
@@ -269,15 +276,40 @@ class AuthProvider extends ChangeNotifier {
     _state = const AuthLoggingIn();
     notifyListeners();
     try {
-      final pair = await _repository.loginWithOAuth(config);
-      _state = AuthAuthenticated(user: pair.user, session: pair.session);
-      _cachedUser = pair.user;
-      await _userCacheStorage.saveUser(pair.user);
+      final result = await _repository.loginWithOAuth(config);
+      _state = AuthAuthenticated(user: result.pair.user, session: result.pair.session);
+      _cachedUser = result.pair.user;
+      _lastGoogleSignInWasNewUser = result.isNewUser;
+      await _userCacheStorage.saveUser(result.pair.user);
       return true;
     } on GoogleSignInCancelledError {
       // User dismissed the picker — silently return to unauthenticated, no error shown
       _state = const AuthUnauthenticated();
       return false;
+    } catch (e) {
+      final appError = e is AppError ? e : ServerError(e.toString());
+      _state = AuthErrorState(appError);
+      return false;
+    } finally {
+      _stopLoading(LoadingKey.googleOAuth);
+    }
+  }
+
+  /// Web counterpart to [loginWithOAuth] — the rendered Google button
+  /// (google_web_button_web.dart) obtains its own idToken via
+  /// GoogleSignIn.onCurrentUserChanged, so this just does the backend
+  /// exchange + session sync, without invoking the picker itself.
+  Future<bool> completeGoogleLogin(String idToken) async {
+    _startLoading(LoadingKey.googleOAuth);
+    _state = const AuthLoggingIn();
+    notifyListeners();
+    try {
+      final result = await _repository.loginWithGoogleIdToken(idToken);
+      _state = AuthAuthenticated(user: result.pair.user, session: result.pair.session);
+      _cachedUser = result.pair.user;
+      _lastGoogleSignInWasNewUser = result.isNewUser;
+      await _userCacheStorage.saveUser(result.pair.user);
+      return true;
     } catch (e) {
       final appError = e is AppError ? e : ServerError(e.toString());
       _state = AuthErrorState(appError);
