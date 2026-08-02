@@ -305,10 +305,14 @@ class AuthApiImpl implements SignupApiInterface {
       return const NetworkUnavailableError();
     }
     final detail = _detailOf(e)?.toLowerCase() ?? '';
-    if (detail.contains('expired')) {
+    // Both "Code expired" and "Too many incorrect attempts" (429, once
+    // OTP_ATTEMPT_LIMIT is hit) mean the same thing to the user: this code
+    // is dead, no amount of re-entering digits will work — they must tap
+    // Resend. Only a plain wrong digit-string falls through to OtpInvalidError.
+    if (detail.contains('expired') || detail.contains('too many')) {
       return const OtpExpiredError();
     }
-    if (e.response?.statusCode == 429 || detail.contains('invalid') || detail.contains('too many')) {
+    if (detail.contains('invalid')) {
       return const OtpInvalidError();
     }
     return _GenericSignupError(_detailOf(e) ?? 'Verification failed. Please try again.');

@@ -99,7 +99,10 @@ class SignupProvider extends ChangeNotifier {
   String? _otpToken;          // returned by verifyOtp() — forwarded to signupWithEmail()
 
   // ── §2.3  OTP resend cooldown ──────────────────────────────────────────────
-  static const _resendCooldownSeconds = 30;
+  // Must match OTP_RESEND_COOLDOWN_SECONDS in auth_service.py — a shorter
+  // client-side cooldown lets the user tap "Resend" before the backend will
+  // actually accept it, producing a 429 the button shouldn't have allowed.
+  static const _resendCooldownSeconds = 60;
   int _resendCooldown = 0;
   int get resendCooldown => _resendCooldown;
   Timer? _cooldownTimer;
