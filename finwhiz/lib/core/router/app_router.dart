@@ -3,7 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
+import '../../features/auth/presentation/forgot_password_page.dart';
+import '../../features/auth/presentation/security_questions_setup_page.dart';
 import '../../features/auth/presentation/signup_page.dart';
+import '../../features/auth/providers/forgot_password_provider.dart';
 import '../../features/auth/providers/signup_provider.dart';
 import '../../features/home/main_layout.dart';
 import '../../features/profile/profile_screen.dart';
@@ -21,6 +24,13 @@ import '../widgets/loading_screen.dart';
 
 class AppRouter {
   static String? intendedLocation;
+
+  /// "Skip for now" on the security-questions setup prompt sets this so it
+  /// doesn't re-nag for the rest of this app session — resets on a fresh
+  /// launch, so a user who keeps skipping is asked again next time they open
+  /// the app, until they actually configure questions (at which point
+  /// currentUser.securityQuestionsSet becomes true and this stops mattering).
+  static bool securityQuestionsPromptDismissedThisSession = false;
 
   /// Built once in main() after [AuthProvider] exists, so the router can
   /// gate routes behind auth state and re-evaluate whenever it changes.
@@ -41,6 +51,7 @@ class AppRouter {
           location == '/signup' && state.uri.queryParameters['resumeProfile'] == 'true';
       final isPublicRoute = location == '/login' ||
           location == '/register' ||
+          location == '/forgot-password' ||
           (location == '/signup' && !isSignupResumeProfile);
 
       if (isInitializing) {
@@ -85,6 +96,16 @@ class AppRouter {
       }
 
       if (authState is AuthAuthenticated) {
+        // One-time (per app session) nudge for existing accounts without
+        // security questions configured — takes priority over any other
+        // destination until configured or skipped.
+        final needsSecurityQuestionsPrompt =
+            authProvider.currentUser?.securityQuestionsSet == false &&
+            !AppRouter.securityQuestionsPromptDismissedThisSession &&
+            location != '/security-questions-setup';
+        if (needsSecurityQuestionsPrompt) {
+          return '/security-questions-setup';
+        }
         return isPublicRoute ? '/home' : null;
       }
 
@@ -111,6 +132,17 @@ class AppRouter {
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (_) => ForgotPasswordProvider(),
+          child: const ForgotPasswordPage(),
+        ),
+      ),
+      GoRoute(
+        path: '/security-questions-setup',
+        builder: (context, state) => const SecurityQuestionsSetupPage(),
       ),
       // §4.1  New 4-step signup wizard — wrapped in its own SignupProvider
       //        so state is isolated to the signup flow and disposed on exit.

@@ -15,6 +15,7 @@ import '../../core/auth/auth_state.dart';
 import '../../core/auth/loading_key.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../shared/widgets/responsive_auth_scaffold.dart';
 import 'widgets/google_login_button.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -122,14 +123,12 @@ class _LoginScreenState extends State<LoginScreen> {
     const onSurfaceVariant = Color(0xFF434655);
     const primaryColor     = Color(0xFF004EDE);
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F9FB),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Column(
+    return ResponsiveAuthScaffold(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const SizedBox(height: 24),
@@ -214,6 +213,17 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: GestureDetector(
+                      onTap: () => context.push('/forgot-password'),
+                      child: Text(
+                        'Forgot password?',
+                        style: sc.labelSM.copyWith(color: primaryColor),
+                      ),
+                    ),
+                  ),
                 ],
 
                 // ── Inline error ──────────────────────────────────────────────
@@ -295,7 +305,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-      ),
     );
   }
 }

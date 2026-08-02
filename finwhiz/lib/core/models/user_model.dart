@@ -4,6 +4,7 @@ class UserModel {
   final String? fullName;
   final String? avatarUrl;
   final bool totpEnabled;
+  final bool securityQuestionsSet;
 
   UserModel({
     required this.id,
@@ -11,6 +12,7 @@ class UserModel {
     this.fullName,
     this.avatarUrl,
     this.totpEnabled = false,
+    this.securityQuestionsSet = false,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -20,6 +22,7 @@ class UserModel {
       fullName: json['full_name'] as String?,
       avatarUrl: json['avatar_url'] as String?,
       totpEnabled: json['totp_enabled'] as bool? ?? false,
+      securityQuestionsSet: json['security_questions_set'] as bool? ?? false,
     );
   }
 }

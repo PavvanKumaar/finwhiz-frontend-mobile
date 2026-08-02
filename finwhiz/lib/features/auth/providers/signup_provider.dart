@@ -6,11 +6,13 @@
 // Steps (aligned with Stitch Signup_page design):
 //   0 → Form 1: Identity (email + password collected together — stitch design)
 //   1 → Form 2: Email OTP Verification
-//   2 → Form 3: Password Security  ← SKIPPED for email flow (password set in step 0)
+//   2 → Form 3: Security Questions (skippable — "Skip for now")
 //   3 → Form 4: Profile Details & Preferences
 //
-// nextStep() from step 1 jumps directly to 3 (skips security) because
-// password is already captured in the identity form.
+// Google sign-in (signupWithGoogle/completeGoogleSignup/resumeAtProfileStep)
+// jumps straight to step 3 for all of steps 0-2, since Google already
+// verifies email and collects no password — those users are offered
+// Security Questions later via the post-login setup prompt instead.
 
 import 'dart:async';
 import 'package:flutter/foundation.dart';
@@ -64,23 +66,14 @@ class SignupProvider extends ChangeNotifier {
 
   void nextStep() {
     if (_currentStep < totalSteps - 1) {
-      int next = _currentStep + 1;
-      // Skip security step (2) if password is already set from Step 0
-      // (Stitch design collects email + password on the first form)
-      if (next == 2 && password.isNotEmpty) next = 3;
-      if (next < totalSteps) {
-        _currentStep = next;
-        notifyListeners();
-      }
+      _currentStep++;
+      notifyListeners();
     }
   }
 
   void previousStep() {
     if (_currentStep > 0) {
-      int prev = _currentStep - 1;
-      // Skip back over security step (2) since it was skipped on the way forward
-      if (prev == 2 && password.isNotEmpty) prev = 1;
-      _currentStep = prev;
+      _currentStep--;
       notifyListeners();
     }
   }

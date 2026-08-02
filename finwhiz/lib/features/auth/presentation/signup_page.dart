@@ -14,10 +14,11 @@ import 'package:provider/provider.dart';
 import '../../../core/auth/auth_state.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/responsive_auth_scaffold.dart';
 import '../providers/signup_provider.dart';
 import 'widgets/signup_step_identity.dart';
 import 'widgets/signup_step_verification.dart';
-import 'widgets/signup_step_security.dart';
+import 'widgets/signup_step_security_questions.dart';
 import 'widgets/signup_step_profile.dart';
 
 class SignupPage extends StatefulWidget {
@@ -34,7 +35,7 @@ class _SignupPageState extends State<SignupPage>
   static const _stepLabels = [
     'Create Account',
     'Verify Email',
-    'Set Password',
+    'Security Questions',
     'Your Profile',
   ];
 
@@ -88,15 +89,13 @@ class _SignupPageState extends State<SignupPage>
     final provider = context.watch<SignupProvider>();
     final step     = provider.currentStep;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F9FB), // exact stitch surface token
-      body: SafeArea(
-        child: step == 0
-            // ── Step 1: Full brand layout (matches stitch reference exactly) ──
-            ? _buildStep1Layout(sc, provider)
-            // ── Steps 2-4: Compact layout with progress bar ──────────────────
-            : _buildWizardLayout(sc, provider, step),
-      ),
+    return ResponsiveAuthScaffold(
+      topBar: step == 0 ? null : _buildTopBar(sc, provider, step),
+      body: step == 0
+          // ── Step 1: Full brand layout (matches stitch reference exactly) ──
+          ? _buildStep1Layout(sc, provider)
+          // ── Steps 2-4: Compact layout with progress bar ──────────────────
+          : _buildWizardBody(sc, provider, step),
     );
   }
 
@@ -136,51 +135,44 @@ class _SignupPageState extends State<SignupPage>
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // Steps 2–4 — compact wizard with top bar
+  // Steps 2–4 body — top bar is hoisted out to ResponsiveAuthScaffold.topBar
   // ─────────────────────────────────────────────────────────────────────────────
-  Widget _buildWizardLayout(
+  Widget _buildWizardBody(
       SystematicClarityTheme sc, SignupProvider provider, int step) {
-    return Column(
-      children: [
-        _buildTopBar(sc, provider, step),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  const SizedBox(height: 8),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    reverseDuration: const Duration(milliseconds: 200),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder: (child, animation) {
-                      final offsetIn = _goingForward
-                          ? const Offset(0.08, 0)
-                          : const Offset(-0.08, 0);
-                      final slideAnim = Tween<Offset>(
-                        begin: offsetIn,
-                        end: Offset.zero,
-                      ).animate(CurvedAnimation(
-                        parent: animation,
-                        curve: Curves.easeOutCubic,
-                      ));
-                      return FadeTransition(
-                        opacity: animation,
-                        child: SlideTransition(position: slideAnim, child: child),
-                      );
-                    },
-                    child: _buildStep(step),
-                  ),
-                ],
-              ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const SizedBox(height: 8),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              reverseDuration: const Duration(milliseconds: 200),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) {
+                final offsetIn = _goingForward
+                    ? const Offset(0.08, 0)
+                    : const Offset(-0.08, 0);
+                final slideAnim = Tween<Offset>(
+                  begin: offsetIn,
+                  end: Offset.zero,
+                ).animate(CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                ));
+                return FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(position: slideAnim, child: child),
+                );
+              },
+              child: _buildStep(step),
             ),
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -300,7 +292,7 @@ class _SignupPageState extends State<SignupPage>
           onVerified: _goNext,
         );
       case 2:
-        return SignupStepSecurity(
+        return SignupStepSecurityQuestions(
           key: const ValueKey('security'),
           onContinue: _goNext,
         );
