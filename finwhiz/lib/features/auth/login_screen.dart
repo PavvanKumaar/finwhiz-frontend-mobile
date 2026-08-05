@@ -124,188 +124,192 @@ class _LoginScreenState extends State<LoginScreen> {
     const primaryColor     = Color(0xFF004EDE);
 
     return ResponsiveAuthScaffold(
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
-          child: Column(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const SizedBox(height: 24),
+                const SizedBox(height: 8),
 
                 // ── Brand header (matches SignupPage Step 1 exactly) ──────────
                 _BrandHeader(sc: sc, needsCode: needsCode),
-                const SizedBox(height: 40),
+                const SizedBox(height: 20),
 
                 // ── Title ─────────────────────────────────────────────────────
-                Text(
-                  needsCode ? 'Two-Factor Verification' : 'Welcome Back',
-                  style: sc.headlineLG.copyWith(
-                    color: const Color(0xFF191C1E),
-                    letterSpacing: -0.01 * 28,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  needsCode
-                      ? 'Enter the 6-digit code from your authenticator app.'
-                      : 'Sign in to continue managing your finances.',
-                  style: sc.bodySM.copyWith(color: onSurfaceVariant),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 28),
 
-                if (needsCode) ...[
-                  // ── 2FA code input ────────────────────────────────────────
-                  _StitchInput(
-                    controller: _codeCtrl,
-                    focusNode: FocusNode(),
-                    isFocused: false,
-                    hint: '6-digit code',
-                    prefixIcon: Icons.security_rounded,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _verifyCode(),
-                    outlineVariant: outlineVariant,
-                    onSurfaceVariant: onSurfaceVariant,
-                    primaryColor: primaryColor,
-                    sc: sc,
-                  ),
-                ] else ...[
-                  // ── Email field ───────────────────────────────────────────
-                  _StitchInput(
-                    controller: _emailCtrl,
-                    focusNode: _emailFocus,
-                    isFocused: _emailFocused,
-                    hint: 'Email Address',
-                    prefixIcon: Icons.mail_outline_rounded,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    outlineVariant: outlineVariant,
-                    onSurfaceVariant: onSurfaceVariant,
-                    primaryColor: primaryColor,
-                    sc: sc,
-                  ),
-                  const SizedBox(height: 16),
-
-                  // ── Password field ────────────────────────────────────────
-                  _StitchInput(
-                    controller: _passwordCtrl,
-                    focusNode: _passwordFocus,
-                    isFocused: _passwordFocused,
-                    hint: 'Password',
-                    prefixIcon: Icons.lock_outline_rounded,
-                    obscureText: _obscurePassword,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _login(),
-                    outlineVariant: outlineVariant,
-                    onSurfaceVariant: onSurfaceVariant,
-                    primaryColor: primaryColor,
-                    sc: sc,
-                    suffixWidget: GestureDetector(
-                      onTap: () => setState(() => _obscurePassword = !_obscurePassword),
-                      child: Icon(
-                        _obscurePassword
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        size: 20,
-                        color: onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: GestureDetector(
-                      onTap: () => context.push('/forgot-password'),
-                      child: Text(
-                        'Forgot password?',
-                        style: sc.labelSM.copyWith(color: primaryColor),
-                      ),
-                    ),
-                  ),
-                ],
-
-                // ── Inline error ──────────────────────────────────────────────
-                if (_formError != null) ...[
-                  const SizedBox(height: 10),
                   Text(
-                    _formError!,
-                    style: sc.bodySM.copyWith(color: const Color(0xFFBA1A1A)),
+                    needsCode ? 'Two-Factor Verification' : 'Welcome Back',
+                    style: sc.headlineLG.copyWith(
+                      color: const Color(0xFF191C1E),
+                      letterSpacing: -0.01 * 28,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    needsCode
+                        ? 'Enter the 6-digit code from your authenticator app.'
+                        : 'Sign in to continue managing your finances.',
+                    style: sc.bodySM.copyWith(color: onSurfaceVariant),
                     textAlign: TextAlign.center,
                   ),
-                ],
+                  const SizedBox(height: 28),
 
-                const SizedBox(height: 24),
+                  if (needsCode) ...[
+                    // ── 2FA code input ────────────────────────────────────────────
+                    _StitchInput(
+                      controller: _codeCtrl,
+                      focusNode: FocusNode(),
+                      isFocused: false,
+                      hint: '6-digit code',
+                      prefixIcon: Icons.security_rounded,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _verifyCode(),
+                      outlineVariant: outlineVariant,
+                      onSurfaceVariant: onSurfaceVariant,
+                      primaryColor: primaryColor,
+                      sc: sc,
+                    ),
+                  ] else ...[
+                    // ── Email field ───────────────────────────────────────────────
+                    _StitchInput(
+                      controller: _emailCtrl,
+                      focusNode: _emailFocus,
+                      isFocused: _emailFocused,
+                      hint: 'Email Address',
+                      prefixIcon: Icons.mail_outline_rounded,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      outlineVariant: outlineVariant,
+                      onSurfaceVariant: onSurfaceVariant,
+                      primaryColor: primaryColor,
+                      sc: sc,
+                    ),
+                    const SizedBox(height: 16),
 
-                // ── Primary action button ─────────────────────────────────────
-                _LoginButton(
-                  label: needsCode ? 'Verify' : 'Login',
-                  isLoading: auth.isLoadingFor(LoadingKey.loginButton) || auth.isLoadingFor(LoadingKey.otpVerify),
-                  onPressed: needsCode ? _verifyCode : _login,
-                  primaryColor: primaryColor,
-                  sc: sc,
-                ),
-
-                const SizedBox(height: 24),
-
-                // ── Divider ───────────────────────────────────────────────────────────
-                Row(
-                  children: [
-                    Expanded(child: Divider(color: outlineVariant, height: 1)),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        'or',
-                        style: sc.bodySM.copyWith(color: onSurfaceVariant),
+                    // ── Password field ────────────────────────────────────────────
+                    _StitchInput(
+                      controller: _passwordCtrl,
+                      focusNode: _passwordFocus,
+                      isFocused: _passwordFocused,
+                      hint: 'Password',
+                      prefixIcon: Icons.lock_outline_rounded,
+                      obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _login(),
+                      outlineVariant: outlineVariant,
+                      onSurfaceVariant: onSurfaceVariant,
+                      primaryColor: primaryColor,
+                      sc: sc,
+                      suffixWidget: GestureDetector(
+                        onTap: () => setState(() => _obscurePassword = !_obscurePassword),
+                        child: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          size: 20,
+                          color: onSurfaceVariant,
+                        ),
                       ),
                     ),
-                    Expanded(child: Divider(color: outlineVariant, height: 1)),
-                  ],
-                ),
-
-                const SizedBox(height: 24),
-
-                // ── Sign in with Google ───────────────────────────────────────────────
-                const GoogleLoginButton(),
-
-                const SizedBox(height: 16),
-
-                // ── Secondary action ──────────────────────────────────────────
-                if (needsCode)
-                  GestureDetector(
-                    onTap: _backToLogin,
-                    child: Text(
-                      'Back to login',
-                      style: sc.labelSM.copyWith(color: primaryColor),
-                    ),
-                  )
-                else ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        "Don't have an account? ",
-                        style: sc.bodySM.copyWith(color: onSurfaceVariant),
-                      ),
-                      GestureDetector(
-                        onTap: () => context.go('/signup'),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: GestureDetector(
+                        onTap: () => context.push('/forgot-password'),
                         child: Text(
-                          'Sign Up',
+                          'Forgot password?',
                           style: sc.labelSM.copyWith(color: primaryColor),
                         ),
                       ),
+                    ),
+                  ],
+
+                  // ── Inline error ───────────────────────────────────────────────────
+                  if (_formError != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      _formError!,
+                      style: sc.bodySM.copyWith(color: const Color(0xFFBA1A1A)),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+
+                  const SizedBox(height: 24),
+
+                  // ── Primary action button ─────────────────────────────────────────────
+                  _LoginButton(
+                    label: needsCode ? 'Verify' : 'Login',
+                    isLoading: auth.isLoadingFor(LoadingKey.loginButton) || auth.isLoadingFor(LoadingKey.otpVerify),
+                    onPressed: needsCode ? _verifyCode : _login,
+                    primaryColor: primaryColor,
+                    sc: sc,
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // ── Divider ────────────────────────────────────────────────────────────
+                  Row(
+                    children: [
+                      const Expanded(child: Divider(height: 1)),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          'or',
+                          style: sc.bodySM.copyWith(color: onSurfaceVariant),
+                        ),
+                      ),
+                      const Expanded(child: Divider(height: 1)),
                     ],
                   ),
-                ],
 
-                const SizedBox(height: 24),
-              ],
+                  const SizedBox(height: 24),
+
+                  // ── Sign in with Google ────────────────────────────────────────────────
+                  const GoogleLoginButton(),
+
+                  const SizedBox(height: 16),
+
+                  // ── Secondary action ───────────────────────────────────────────────────
+                  if (needsCode)
+                    GestureDetector(
+                      onTap: _backToLogin,
+                      child: Text(
+                        'Back to login',
+                        style: sc.labelSM.copyWith(color: primaryColor),
+                      ),
+                    )
+                  else ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          "Don't have an account? ",
+                          style: sc.bodySM.copyWith(color: onSurfaceVariant),
+                        ),
+                        GestureDetector(
+                          onTap: () => context.go('/signup'),
+                          child: Text(
+                            'Sign Up',
+                            style: sc.labelSM.copyWith(color: primaryColor),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+
+                  const SizedBox(height: 16),
+                ],
+              ),
             ),
           ),
         ),
-    );
+      );
   }
 }
 
@@ -322,26 +326,27 @@ class _BrandHeader extends StatelessWidget {
     return Column(
       children: [
         Container(
-          width: 72,
-          height: 72,
+          width: 52,
+          height: 52,
           decoration: BoxDecoration(
             color: sc.primary.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
           ),
           child: Icon(
             needsCode
                 ? Icons.security_rounded
                 : Icons.account_balance_wallet_rounded,
-            size: 40,
+            size: 26,
             color: sc.primary,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Text(
           'FinWhiz',
           style: sc.headlineXL.copyWith(
             color: sc.primary,
-            letterSpacing: -0.02 * 36,
+            fontSize: 28,
+            letterSpacing: -0.02 * 28,
           ),
         ),
         const SizedBox(height: 6),

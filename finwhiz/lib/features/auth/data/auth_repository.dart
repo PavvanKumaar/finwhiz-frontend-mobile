@@ -149,7 +149,10 @@ class AuthRepository {
       account = await _googleSignIn.signIn();
     } catch (e) {
       final msg = e.toString().toLowerCase();
-      if (msg.contains('cancel') || msg.contains('dismiss') || msg.contains('network_error').toString() == 'false') {
+      // Only cancel/dismiss exceptions are silently swallowed — they become
+      // GoogleSignInCancelledError so the UI returns to unauthenticated with
+      // no error banner. Network and all other errors propagate as ServerError.
+      if (msg.contains('cancel') || msg.contains('dismiss')) {
         throw const GoogleSignInCancelledError();
       }
       throw ServerError('Google Sign-In failed: $e');

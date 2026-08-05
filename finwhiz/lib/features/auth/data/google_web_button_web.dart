@@ -6,6 +6,12 @@
 // reliably yields a verifiable ID token is Google's own rendered button via
 // google_sign_in_web's renderButton(), whose credential flows through
 // GoogleSignIn.onCurrentUserChanged instead of a returned Future.
+//
+// A module-level singleton instance of GoogleSignIn is used so that
+// google.accounts.id.initialize() is only ever called once, regardless of
+// how many times this widget is mounted/unmounted during hot-reloads or
+// navigation. Creating multiple GoogleSignIn instances triggers the GSI
+// "called multiple times" warning and can cause unexpected FedCM behaviour.
 
 import 'dart:async';
 
@@ -14,6 +20,12 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:google_sign_in_web/web_only.dart' as web;
 
 const bool isGoogleWebButtonSupported = true;
+
+/// Module-level singleton — ensures GSI is initialized exactly once per page
+/// load, preventing the "google.accounts.id.initialize() is called multiple
+/// times" console warning and the cascading FedCM flow-restart errors.
+final GoogleSignIn _sharedGoogleSignIn =
+    GoogleSignIn(scopes: const ['email', 'profile']);
 
 Widget buildGoogleWebButton({
   required void Function(String idToken) onIdToken,
@@ -33,16 +45,36 @@ class _GoogleWebButton extends StatefulWidget {
 }
 
 class _GoogleWebButtonState extends State<_GoogleWebButton> {
-  final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: const ['email', 'profile']);
   StreamSubscription<GoogleSignInAccount?>? _sub;
+  // Tracks whether we've already forwarded an idToken in this session so we
+  // don't fire the callback more than once for the same credential event.
   bool _handled = false;
+  // True until the first frame completes after signInSilently() is called.
+  // FedCM emits a NetworkError when there is no stored credential — this flag
+  // lets us suppress that pseudo-error without masking real sign-in failures.
+  bool _silentPhase = true;
 
   @override
   void initState() {
     super.initState();
-    _sub = _googleSignIn.onCurrentUserChanged.listen(_handleAccount, onError: widget.onError);
-    // Lets a returning user's session resolve without an extra click.
-    _googleSignIn.signInSilently();
+    _sub = _sharedGoogleSignIn.onCurrentUserChanged
+        .listen(_handleAccount, onError: _handleError);
+    // Silently resolve a returning user without requiring an extra click.
+    // Safe to call multiple times; GSI is a no-op if already resolved.
+    _sharedGoogleSignIn.signInSilently();
+    // Clear the silent phase after the first frame so any NetworkError emitted
+    // by signInSilently() (FedCM "no credential" pseudo-error) is swallowed,
+    // while real errors from user-initiated sign-in are still forwarded.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _silentPhase = false);
+    });
+  }
+
+  // Filters FedCM's NetworkError during the silent-sign-in phase so the
+  // snackbar doesn't fire before the user has interacted with the button.
+  void _handleError(Object error) {
+    if (_silentPhase && error.toString().contains('NetworkError')) return;
+    widget.onError(error);
   }
 
   Future<void> _handleAccount(GoogleSignInAccount? account) async {
@@ -64,6 +96,8 @@ class _GoogleWebButtonState extends State<_GoogleWebButton> {
   @override
   void dispose() {
     _sub?.cancel();
+    // Reset so a freshly-mounted instance can handle the next credential event.
+    _handled = false;
     super.dispose();
   }
 

@@ -103,32 +103,35 @@ class _SignupPageState extends State<SignupPage>
   // Step 1 — matches the Stitch design 1:1
   // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildStep1Layout(SystematicClarityTheme sc, SignupProvider provider) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+    return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
-        child: Column(
-          children: [
-            // ── Brand header ─────────────────────────────────────────────────
-            const SizedBox(height: 24),
-            _BrandHeader(sc: sc),
-            const SizedBox(height: 40),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // ── Brand header ─────────────────────────────────────────────────
+              const SizedBox(height: 8),
+              _BrandHeader(sc: sc),
+              const SizedBox(height: 20),
 
-            // ── "Create Account" form ─────────────────────────────────────────
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              child: SignupStepIdentity(
-                key: const ValueKey('identity'),
-                onContinue: _goNext,
-                onGoogleSignup: _onGoogleSignup,
+              // ── "Create Account" form ─────────────────────────────────────────
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: SignupStepIdentity(
+                  key: const ValueKey('identity'),
+                  onContinue: _goNext,
+                  onGoogleSignup: _onGoogleSignup,
+                ),
               ),
-            ),
 
-            // ── Already have an account? ──────────────────────────────────────
-            const SizedBox(height: 8),
-            _AlreadyHaveAccount(sc: sc),
-            const SizedBox(height: 24),
-          ],
+              // ── Already have an account? ──────────────────────────────────────
+              const SizedBox(height: 8),
+              _AlreadyHaveAccount(sc: sc),
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );
@@ -139,38 +142,41 @@ class _SignupPageState extends State<SignupPage>
   // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildWizardBody(
       SystematicClarityTheme sc, SignupProvider provider, int step) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+    return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            const SizedBox(height: 8),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              reverseDuration: const Duration(milliseconds: 200),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (child, animation) {
-                final offsetIn = _goingForward
-                    ? const Offset(0.08, 0)
-                    : const Offset(-0.08, 0);
-                final slideAnim = Tween<Offset>(
-                  begin: offsetIn,
-                  end: Offset.zero,
-                ).animate(CurvedAnimation(
-                  parent: animation,
-                  curve: Curves.easeOutCubic,
-                ));
-                return FadeTransition(
-                  opacity: animation,
-                  child: SlideTransition(position: slideAnim, child: child),
-                );
-              },
-              child: _buildStep(step),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const SizedBox(height: 8),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                reverseDuration: const Duration(milliseconds: 200),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) {
+                  final offsetIn = _goingForward
+                      ? const Offset(0.08, 0)
+                      : const Offset(-0.08, 0);
+                  final slideAnim = Tween<Offset>(
+                    begin: offsetIn,
+                    end: Offset.zero,
+                  ).animate(CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutCubic,
+                  ));
+                  return FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(position: slideAnim, child: child),
+                  );
+                },
+                child: _buildStep(step),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -320,24 +326,25 @@ class _BrandHeader extends StatelessWidget {
       children: [
         // Wallet icon — matches stitch "account_balance_wallet" filled style
         Container(
-          width: 72,
-          height: 72,
+          width: 52,
+          height: 52,
           decoration: BoxDecoration(
             color: sc.primary.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
           ),
           child: Icon(
             Icons.account_balance_wallet_rounded,
-            size: 40,
+            size: 26,
             color: sc.primary,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Text(
           'FinWhiz',
           style: sc.headlineXL.copyWith(
             color: sc.primary,
-            letterSpacing: -0.02 * 36,
+            fontSize: 28,
+            letterSpacing: -0.02 * 28,
           ),
         ),
         const SizedBox(height: 6),

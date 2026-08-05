@@ -44,6 +44,9 @@ class _SignupStepVerificationState extends State<SignupStepVerification>
 
   bool _showSuccess = false;
 
+  // ── Focus tracking (Fix 3) ────────────────────────────────────────────────
+  int _focusedIndex = -1;
+
   @override
   void initState() {
     super.initState();
@@ -64,6 +67,13 @@ class _SignupStepVerificationState extends State<SignupStepVerification>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _nodes[0].requestFocus();
     });
+
+    // Wire focus listeners so _focusedIndex tracks the active box (Fix 3)
+    for (int i = 0; i < _nodes.length; i++) {
+      _nodes[i].addListener(() {
+        if (mounted) setState(() => _focusedIndex = _nodes[i].hasFocus ? i : -1);
+      });
+    }
   }
 
   @override
@@ -223,14 +233,22 @@ class _SignupStepVerificationState extends State<SignupStepVerification>
   }
 
   Widget _buildBox(int i, SystematicClarityTheme sc, bool isVerifying) {
-    return Container(
+    final isFocused = _focusedIndex == i;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
       margin: const EdgeInsets.symmetric(horizontal: 4),
       width: 44,
       height: 52,
       decoration: BoxDecoration(
         color: sc.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: sc.outlineVariant, width: 1.5),
+        border: Border.all(
+          color: isFocused ? sc.primary : sc.outlineVariant,
+          width: 1.5, // constant — never changes (Fix 6: no layout shift)
+        ),
+        boxShadow: isFocused
+            ? [BoxShadow(color: sc.primary.withValues(alpha: 0.10), blurRadius: 6, offset: const Offset(0, 2))]
+            : [],
       ),
       child: TextField(
         controller: _ctrls[i],
@@ -240,9 +258,12 @@ class _SignupStepVerificationState extends State<SignupStepVerification>
         keyboardType: TextInputType.number,
         maxLength: 1,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        style: sc.headlineLG,
+        style: sc.headlineLG.copyWith(color: sc.onSurface), // Fix 5: pin digit colour
         decoration: const InputDecoration(
           border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,   // Fix 5: blocks global InputDecorationTheme.focusedBorder
+          disabledBorder: InputBorder.none,
           counterText: '',
         ),
         onChanged: (v) => _onDigitChanged(i, v),
