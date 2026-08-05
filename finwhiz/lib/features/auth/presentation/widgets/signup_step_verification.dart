@@ -244,29 +244,42 @@ class _SignupStepVerificationState extends State<SignupStepVerification>
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: isFocused ? sc.primary : sc.outlineVariant,
-          width: 1.5, // constant — never changes (Fix 6: no layout shift)
+          width: 1.5, // constant — never changes (no layout shift)
         ),
         boxShadow: isFocused
             ? [BoxShadow(color: sc.primary.withValues(alpha: 0.10), blurRadius: 6, offset: const Offset(0, 2))]
             : [],
       ),
-      child: TextField(
-        controller: _ctrls[i],
-        focusNode: _nodes[i],
-        enabled: !isVerifying,
-        textAlign: TextAlign.center,
-        keyboardType: TextInputType.number,
-        maxLength: 1,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        style: sc.headlineLG.copyWith(color: sc.onSurface), // Fix 5: pin digit colour
-        decoration: const InputDecoration(
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,   // Fix 5: blocks global InputDecorationTheme.focusedBorder
-          disabledBorder: InputBorder.none,
-          counterText: '',
+      // ClipRRect ensures no TextField internal drawing bleeds outside the rounded border
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(9),
+        child: TextField(
+          controller: _ctrls[i],
+          focusNode: _nodes[i],
+          enabled: !isVerifying,
+          textAlign: TextAlign.center,
+          keyboardType: TextInputType.number,
+          maxLength: 1,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          style: sc.labelMD.copyWith(
+            color: sc.onSurface,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+          ),
+          decoration: InputDecoration(
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            disabledBorder: InputBorder.none,
+            counterText: '',
+            // Explicitly disable fill so global InputDecorationTheme doesn't override
+            filled: false,
+            fillColor: Colors.transparent,
+            contentPadding: EdgeInsets.zero,
+            isDense: true,
+          ),
+          onChanged: (v) => _onDigitChanged(i, v),
         ),
-        onChanged: (v) => _onDigitChanged(i, v),
       ),
     );
   }

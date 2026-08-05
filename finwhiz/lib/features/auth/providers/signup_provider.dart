@@ -203,12 +203,17 @@ class SignupProvider extends ChangeNotifier {
     }
   }
 
-  /// Reset verification if the email field is edited after verification.
+  /// Persist the current email value and reset verification if it changed
+  /// after a successful verification. Called on every keystroke so the value
+  /// survives widget rebuilds (e.g. browser window resize on Flutter Web).
   void onEmailEdited(String newEmail) {
     if (isEmailVerified && newEmail != email) {
       _resetVerification();
       notifyListeners();
     }
+    // Always keep the provider's email in sync — initState reads from here
+    // so any rebuild will restore the correct text into the controller.
+    email = newEmail;
   }
 
   // ── Step 4: Complete signup ────────────────────────────────────────────────

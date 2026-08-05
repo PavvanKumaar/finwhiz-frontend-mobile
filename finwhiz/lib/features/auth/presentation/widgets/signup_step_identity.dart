@@ -49,6 +49,10 @@ class _SignupStepIdentityState extends State<SignupStepIdentity> {
   bool _emailFocused    = false;
   bool _passwordFocused = false;
 
+  // Cache the Google web button so focus-triggered rebuilds don't remount it
+  // (remounting causes the GSI SDK to re-initialize, showing "Getting ready").
+  Widget? _cachedGoogleWebButton;
+
   @override
   void initState() {
     super.initState();
@@ -175,6 +179,9 @@ class _SignupStepIdentityState extends State<SignupStepIdentity> {
           prefixIcon: Icons.person_outline_rounded,
           keyboardType: TextInputType.name,
           textInputAction: TextInputAction.next,
+          // Sync to provider immediately so data survives widget rebuilds
+          // (e.g. window resize on web re-creates state from provider values)
+          onChanged: (v) => context.read<SignupProvider>().fullName = v,
           outlineVariant: outlineVariant,
           onSurfaceVariant: onSurfaceVariant,
           primaryColor: primaryColor,
@@ -209,6 +216,8 @@ class _SignupStepIdentityState extends State<SignupStepIdentity> {
           obscureText: _obscurePassword,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _onSignUp(),
+          // Sync to provider immediately so data survives widget rebuilds
+          onChanged: (v) => context.read<SignupProvider>().password = v,
           outlineVariant: outlineVariant,
           onSurfaceVariant: onSurfaceVariant,
           primaryColor: primaryColor,
@@ -270,8 +279,14 @@ class _SignupStepIdentityState extends State<SignupStepIdentity> {
         // google_web_button_web.dart) — Google's own rendered button is the
         // only web path that yields one. Android/iOS keep the custom-styled
         // button below, where signIn() works normally.
+        //
+        // The web button is cached in _cachedGoogleWebButton so that focus-
+        // triggered setState() calls in this widget don't remount it. Every
+        // remount causes the GSI SDK to re-initialize the rendered button,
+        // briefly showing "Getting ready" before rendering the "Continue with
+        // Google" button. The cached instance retains its State across rebuilds.
         if (kIsWeb)
-          buildGoogleWebButton(
+          _cachedGoogleWebButton ??= buildGoogleWebButton(
             onIdToken: _onWebGoogleIdToken,
             onError: (e) {
               ScaffoldMessenger.maybeOf(context)?.showSnackBar(
