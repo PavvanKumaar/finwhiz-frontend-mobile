@@ -54,7 +54,16 @@ class FakeSignupApi implements SignupApiInterface {
   @override
   Future<OtpVerifyResponse> verifyOtp(OtpVerifyRequest request) async {
     if (errorToThrow != null) throw errorToThrow!;
-    return const OtpVerifyResponse(verified: true, token: 'otp-token');
+    return const OtpVerifyResponse(
+      verified: true,
+      accessToken: 'otp-access-token',
+      refreshToken: 'otp-refresh-token',
+    );
+  }
+
+  @override
+  Future<void> setPassword(String password) async {
+    if (errorToThrow != null) throw errorToThrow!;
   }
 
   @override

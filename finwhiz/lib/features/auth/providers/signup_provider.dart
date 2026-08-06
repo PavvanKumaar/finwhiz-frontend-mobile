@@ -4,13 +4,14 @@
 // Depends ONLY on [SignupApiInterface] — constructor-injected.
 //
 // Steps (aligned with Stitch Signup_page design):
-//   0 → Form 1: Identity (email + password collected together — stitch design)
+//   0 → Form 1: Identity (email + full name — no password)
 //   1 → Form 2: Email OTP Verification
-//   2 → Form 3: Security Questions (skippable — "Skip for now")
-//   3 → Form 4: Profile Details & Preferences
+//   2 → Form 3: Create Password (post-verification; sets password via API)
+//   3 → Form 4: Security Questions (skippable — "Skip for now")
+//   4 → Form 5: Profile Details & Preferences
 //
 // Google sign-in (signupWithGoogle/completeGoogleSignup/resumeAtProfileStep)
-// jumps straight to step 3 for all of steps 0-2, since Google already
+// jumps straight to step 4 for all of steps 0-3, since Google already
 // verifies email and collects no password — those users are offered
 // Security Questions later via the post-login setup prompt instead.
 
@@ -46,12 +47,12 @@ class SignupProvider extends ChangeNotifier {
   // ── §4.1  Step navigation ──────────────────────────────────────────────────
   int _currentStep = 0;
   int get currentStep => _currentStep;
-  static const int totalSteps = 4;
+  static const int totalSteps = 5;
 
   // True when Google sign-in (from either button) skipped straight to
   // Profile Details for a new account — there's no Identity/Verification/
-  // Security step to go "back" to, and the top bar shows a 2-step count
-  // ("Sign in with Google" → "Your Profile") instead of 4.
+  // Create Password/Security step to go "back" to, and the top bar shows a
+  // 2-step count ("Sign in with Google" → "Your Profile") instead of 5.
   bool _isGoogleResumedFlow = false;
   bool get isGoogleResumedFlow => _isGoogleResumedFlow;
 
@@ -89,7 +90,7 @@ class SignupProvider extends ChangeNotifier {
   String? _otpError;          // shown inside OTP step
   String? get otpError => _otpError;
 
-  String? _otpToken;          // returned by verifyOtp() — forwarded to signupWithEmail()
+  String? _otpToken;          // session access token returned by verifyOtp()
 
   // ── §2.3  OTP resend cooldown ──────────────────────────────────────────────
   // Must match OTP_RESEND_COOLDOWN_SECONDS in auth_service.py — a shorter
@@ -104,10 +105,12 @@ class SignupProvider extends ChangeNotifier {
       (_verificationState == EmailVerificationState.sent ||
        _verificationState == EmailVerificationState.failed);
 
-  // ── Form 3: Security ──────────────────────────────────────────────────────
-  String password = '';  // stored after Form 3 validation
+  // ── Form 3: Create Password ────────────────────────────────────────────────
+  String password = '';  // captured on the post-verification Create Password step
 
-  // ── Form 4: Profile Data ──────────────────────────────────────────────────
+  // ── Form 4: Security ──────────────────────────────────────────────────────
+
+  // ── Form 5: Profile Data ──────────────────────────────────────────────────
   String country = '';
   String language = '';
   String currency = '';
@@ -149,7 +152,7 @@ class SignupProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _api.sendOtp(OtpRequest(email: emailAddress, password: password, fullName: fullName));
+      await _api.sendOtp(OtpRequest(email: emailAddress, fullName: fullName));
       _verificationState = EmailVerificationState.sent;
       _startCooldown();
     } catch (e) {
@@ -182,15 +185,15 @@ class SignupProvider extends ChangeNotifier {
   }
 
   /// Verify the 6-digit code entered by the user.
-  /// Returns true on success — wizard advances to Step 3.
+  /// Returns true on success — wizard advances to the Create Password step.
   Future<bool> verifyOtp(String code) async {
     _verificationState = EmailVerificationState.verifying;
     _otpError = null;
     notifyListeners();
 
     try {
-      final resp = await _api.verifyOtp(OtpVerifyRequest(email: email, code: code, password: password));
-      _otpToken = resp.token;
+      final resp = await _api.verifyOtp(OtpVerifyRequest(email: email, code: code));
+      _otpToken = resp.accessToken;
       _verificationState = EmailVerificationState.verified;
       _cancelCooldown();
       notifyListeners();
@@ -200,6 +203,31 @@ class SignupProvider extends ChangeNotifier {
       _otpError = e.toString();
       notifyListeners();
       return false;
+    }
+  }
+
+  /// Set the password chosen on the post-verification Create Password step.
+  ///
+  /// Validates the minimum length locally, stores the password in provider
+  /// state, and submits it to the backend password-set endpoint. Returns
+  /// true on success — wizard advances to the Security Questions step.
+  Future<bool> setPassword(String newPassword) async {
+    if (newPassword.length < 8) {
+      _signupError = 'Password must be at least 8 characters long.';
+      notifyListeners();
+      return false;
+    }
+    password = newPassword;
+    _setLoading(true);
+    try {
+      await _api.setPassword(newPassword);
+      _signupError = null;
+      return true;
+    } catch (e) {
+      _signupError = e.toString();
+      return false;
+    } finally {
+      _setLoading(false);
     }
   }
 
@@ -216,11 +244,10 @@ class SignupProvider extends ChangeNotifier {
     email = newEmail;
   }
 
-  // ── Step 4: Complete signup ────────────────────────────────────────────────
+  // ── Step 5: Complete signup ────────────────────────────────────────────────
 
   /// Complete signup with all accumulated data (email-flow path).
   Future<bool> signupWithEmail({
-    required String confirmedPassword,
     String? fullNameOverride,
   }) async {
     if (!isEmailVerified) {
@@ -233,7 +260,6 @@ class SignupProvider extends ChangeNotifier {
     try {
       _createdUser = await _api.signupWithEmail(SignupRequest(
         email: email,
-        password: confirmedPassword,
         fullName: fullNameOverride ?? fullName,
         otpToken: _otpToken,
       ));
@@ -247,8 +273,8 @@ class SignupProvider extends ChangeNotifier {
     }
   }
 
-  /// Sign up via Google OAuth — bypasses OTP, routes straight to Form 4 (Profile).
-  /// §5.2: Pre-populates identity, sets verified, jumps to step 3 (Profile Details).
+  /// Sign up via Google OAuth — bypasses OTP, routes straight to Form 5 (Profile).
+  /// §5.2: Pre-populates identity, sets verified, jumps to step 4 (Profile Details).
   Future<bool> signupWithGoogle() async {
     _setLoading(true);
     try {
@@ -260,10 +286,11 @@ class SignupProvider extends ChangeNotifier {
       fullName = _createdUser!.fullName ?? '';
       _signupError = null;
       _verificationState = EmailVerificationState.verified; // Google = pre-verified
-      // Skip Identity (0) + Verification (1) + Security (2) → jump to Profile (3)
-      // (an existing account skips this step entirely — see lastGoogleSignInWasExisting)
+      // Skip Identity (0) + Verification (1) + Create Password (2) + Security (3)
+      // → jump to Profile (4) (an existing account skips this step entirely —
+      // see lastGoogleSignInWasExisting)
       _isGoogleResumedFlow = result.isNewUser;
-      _currentStep = 3;
+      _currentStep = 4;
       notifyListeners();
       return true;
     } catch (e) {
@@ -290,7 +317,7 @@ class SignupProvider extends ChangeNotifier {
       _signupError = null;
       _verificationState = EmailVerificationState.verified;
       _isGoogleResumedFlow = result.isNewUser;
-      _currentStep = 3;
+      _currentStep = 4;
       notifyListeners();
       return true;
     } catch (e) {
@@ -314,7 +341,7 @@ class SignupProvider extends ChangeNotifier {
     email = user.email;
     fullName = user.fullName ?? '';
     _verificationState = EmailVerificationState.verified;
-    _currentStep = 3;
+    _currentStep = 4;
     notifyListeners();
   }
 
@@ -326,7 +353,6 @@ class SignupProvider extends ChangeNotifier {
       // For email path: submit combined payload.
       _createdUser ??= await _api.signupWithEmail(SignupRequest(
         email: email,
-        password: password,
         fullName: fullName,
         otpToken: _otpToken,
       ));

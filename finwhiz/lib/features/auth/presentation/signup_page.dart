@@ -4,7 +4,7 @@
 //   • Background: #f7f9fb (surface)
 //   • Step 1: Full brand header (wallet icon + FinWhiz + tagline) + "Create Account"
 //     form — matches the stitch single-page layout exactly.
-//   • Steps 2-4: Minimal top-bar (back + progress + close) — same clean aesthetic.
+//   • Steps 2-5: Minimal top-bar (back + progress + close) — same clean aesthetic.
 //   • Smooth slide-and-fade step transitions (§3.4).
 
 import 'package:flutter/material.dart';
@@ -18,6 +18,7 @@ import '../../../shared/widgets/responsive_auth_scaffold.dart';
 import '../providers/signup_provider.dart';
 import 'widgets/signup_step_identity.dart';
 import 'widgets/signup_step_verification.dart';
+import 'widgets/signup_step_password.dart';
 import 'widgets/signup_step_security_questions.dart';
 import 'widgets/signup_step_profile.dart';
 
@@ -35,6 +36,7 @@ class _SignupPageState extends State<SignupPage>
   static const _stepLabels = [
     'Create Account',
     'Verify Email',
+    'Create Password',
     'Security Questions',
     'Your Profile',
   ];
@@ -94,7 +96,7 @@ class _SignupPageState extends State<SignupPage>
       body: step == 0
           // ── Step 1: Full brand layout (matches stitch reference exactly) ──
           ? _buildStep1Layout(sc, provider)
-          // ── Steps 2-4: Compact layout with progress bar ──────────────────
+          // ── Steps 2-5: Compact layout with progress bar ──────────────────
           : _buildWizardBody(sc, provider, step),
     );
   }
@@ -138,7 +140,7 @@ class _SignupPageState extends State<SignupPage>
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // Steps 2–4 body — top bar is hoisted out to ResponsiveAuthScaffold.topBar
+  // Steps 2–5 body — top bar is hoisted out to ResponsiveAuthScaffold.topBar
   // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildWizardBody(
       SystematicClarityTheme sc, SignupProvider provider, int step) {
@@ -185,8 +187,8 @@ class _SignupPageState extends State<SignupPage>
   Widget _buildTopBar(SystematicClarityTheme sc, SignupProvider provider, int step) {
     // A Google-resumed flow only ever shows this one step (Profile Details) —
     // display it as "Step 2 of 2" (Google sign-in being the implicit step 1)
-    // rather than the full 4-step wizard's "Step 4 of 4", which would be
-    // misleading since steps 1-3 never happened for this user.
+    // rather than the full 5-step wizard's "Step 5 of 5", which would be
+    // misleading since steps 1-4 never happened for this user.
     final total = provider.isGoogleResumedFlow ? 2 : SignupProvider.totalSteps;
     final displayStep = provider.isGoogleResumedFlow ? 2 : step + 1;
     return Container(
@@ -298,11 +300,16 @@ class _SignupPageState extends State<SignupPage>
           onVerified: _goNext,
         );
       case 2:
+        return SignupStepPassword(
+          key: const ValueKey('password'),
+          onContinue: _goNext,
+        );
+      case 3:
         return SignupStepSecurityQuestions(
           key: const ValueKey('security'),
           onContinue: _goNext,
         );
-      case 3:
+      case 4:
         return SignupStepProfile(
           key: const ValueKey('profile'),
           onComplete: _onComplete,

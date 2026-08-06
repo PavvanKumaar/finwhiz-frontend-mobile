@@ -3,12 +3,13 @@
 // Redesigned to match Stitch Signup_page reference (DESIGN.md):
 //   • "Create Account" + subtitle text (Hanken Grotesk headline-lg)
 //   • Email Address input with mail icon — border: #c3c5d8 (outline-variant)
-//   • Password input with lock icon (Step 1 collects email + password together
-//     per the stitch design; OTP verification follows in Step 2)
 //   • "Sign Up" primary button — bg: #004ede, shadow: rgba(0,78,222,0.15)
 //   • "or" divider with outline-variant lines
 //   • "Sign up with Google" outlined button — bg: #ffffff, border: #c3c5d8
 //   Input border radius: 8px (rounded-lg in stitch); button radius: 8px.
+//
+// Password collection moved to the post-OTP "Create Password" step
+// (signup_step_password.dart) — this step only collects name + email.
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -37,17 +38,13 @@ class SignupStepIdentity extends StatefulWidget {
 class _SignupStepIdentityState extends State<SignupStepIdentity> {
   final _nameCtrl     = TextEditingController();
   final _emailCtrl    = TextEditingController();
-  final _passwordCtrl = TextEditingController();
-  bool _obscurePassword = true;
   String? _error;
 
   // Focus nodes for animated border
   final _nameFocus     = FocusNode();
   final _emailFocus    = FocusNode();
-  final _passwordFocus = FocusNode();
   bool _nameFocused     = false;
   bool _emailFocused    = false;
-  bool _passwordFocused = false;
 
   // Cache the Google web button so focus-triggered rebuilds don't remount it
   // (remounting causes the GSI SDK to re-initialize, showing "Getting ready").
@@ -59,24 +56,19 @@ class _SignupStepIdentityState extends State<SignupStepIdentity> {
     final p = context.read<SignupProvider>();
     _nameCtrl.text     = p.fullName;
     _emailCtrl.text    = p.email;
-    _passwordCtrl.text = p.password;
 
     _nameFocus.addListener(() =>
         setState(() => _nameFocused = _nameFocus.hasFocus));
     _emailFocus.addListener(() =>
         setState(() => _emailFocused = _emailFocus.hasFocus));
-    _passwordFocus.addListener(() =>
-        setState(() => _passwordFocused = _passwordFocus.hasFocus));
   }
 
   @override
   void dispose() {
     _nameCtrl.dispose();
     _emailCtrl.dispose();
-    _passwordCtrl.dispose();
     _nameFocus.dispose();
     _emailFocus.dispose();
-    _passwordFocus.dispose();
     super.dispose();
   }
 
@@ -87,7 +79,6 @@ class _SignupStepIdentityState extends State<SignupStepIdentity> {
     setState(() => _error = null);
     final name     = _nameCtrl.text.trim();
     final email    = _emailCtrl.text.trim();
-    final password = _passwordCtrl.text;
 
     if (name.isEmpty) {
       setState(() => _error = 'Please enter your full name.');
@@ -101,19 +92,10 @@ class _SignupStepIdentityState extends State<SignupStepIdentity> {
       setState(() => _error = 'Please enter a valid email address.');
       return;
     }
-    if (password.isEmpty) {
-      setState(() => _error = 'Please enter a password.');
-      return;
-    }
-    if (password.length < 8) {
-      setState(() => _error = 'Password must be at least 8 characters.');
-      return;
-    }
 
     // Store fields in provider
     final provider = context.read<SignupProvider>();
     provider.fullName = name;
-    provider.password = password;
 
     // Send OTP for email verification (Step 2)
     await provider.sendOtp(email);
@@ -197,7 +179,8 @@ class _SignupStepIdentityState extends State<SignupStepIdentity> {
           hint: 'Email Address',
           prefixIcon: Icons.mail_outline_rounded,
           keyboardType: TextInputType.emailAddress,
-          textInputAction: TextInputAction.next,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _onSignUp(),
           onChanged: (v) => context.read<SignupProvider>().onEmailEdited(v),
           outlineVariant: outlineVariant,
           onSurfaceVariant: onSurfaceVariant,
@@ -205,34 +188,6 @@ class _SignupStepIdentityState extends State<SignupStepIdentity> {
           sc: sc,
         ),
         const SizedBox(height: 16),
-
-        // ── Password input ────────────────────────────────────────────────────
-        _StitchInputField(
-          controller: _passwordCtrl,
-          focusNode: _passwordFocus,
-          isFocused: _passwordFocused,
-          hint: 'Password',
-          prefixIcon: Icons.lock_outline_rounded,
-          obscureText: _obscurePassword,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _onSignUp(),
-          // Sync to provider immediately so data survives widget rebuilds
-          onChanged: (v) => context.read<SignupProvider>().password = v,
-          outlineVariant: outlineVariant,
-          onSurfaceVariant: onSurfaceVariant,
-          primaryColor: primaryColor,
-          sc: sc,
-          suffixWidget: GestureDetector(
-            onTap: () => setState(() => _obscurePassword = !_obscurePassword),
-            child: Icon(
-              _obscurePassword
-                  ? Icons.visibility_off_outlined
-                  : Icons.visibility_outlined,
-              size: 20,
-              color: onSurfaceVariant,
-            ),
-          ),
-        ),
 
         // ── Inline error ──────────────────────────────────────────────────────
         if (_error != null) ...[
@@ -321,12 +276,10 @@ class _StitchInputField extends StatelessWidget {
     required this.onSurfaceVariant,
     required this.primaryColor,
     required this.sc,
-    this.obscureText = false,
     this.keyboardType,
     this.textInputAction,
     this.onSubmitted,
     this.onChanged,
-    this.suffixWidget,
   });
 
   final TextEditingController controller;
@@ -334,12 +287,10 @@ class _StitchInputField extends StatelessWidget {
   final bool isFocused;
   final String hint;
   final IconData prefixIcon;
-  final bool obscureText;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onSubmitted;
   final ValueChanged<String>? onChanged;
-  final Widget? suffixWidget;
   final Color outlineVariant;
   final Color onSurfaceVariant;
   final Color primaryColor;
@@ -369,7 +320,6 @@ class _StitchInputField extends StatelessWidget {
       child: TextField(
         controller: controller,
         focusNode: focusNode,
-        obscureText: obscureText,
         keyboardType: keyboardType,
         textInputAction: textInputAction,
         onSubmitted: onSubmitted,
@@ -385,13 +335,6 @@ class _StitchInputField extends StatelessWidget {
             child: Icon(prefixIcon, color: onSurfaceVariant, size: 20),
           ),
           prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 0),
-          suffixIcon: suffixWidget != null
-              ? Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: suffixWidget,
-                )
-              : null,
-          suffixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 0),
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
