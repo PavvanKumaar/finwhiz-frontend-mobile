@@ -57,7 +57,7 @@ class AuthRepository {
     TokenStorage? tokenStorage,
     GoogleSignIn? googleSignIn,
   })  : _authApi = authApi ?? AuthApi(),
-        _sessionApi = sessionApi ?? SessionApiStub(),
+        _sessionApi = sessionApi ?? SessionApi(),
         _signupApi = signupApi,
         _tokenStorage = tokenStorage ?? TokenStorage.instance,
         _googleSignIn = googleSignIn ?? GoogleSignIn(scopes: ['email', 'profile']);

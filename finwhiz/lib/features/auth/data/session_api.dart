@@ -10,7 +10,9 @@ class SessionInfo {
 
   factory SessionInfo.fromJson(Map<String, dynamic> json) {
     return SessionInfo(
-      expiry: json['expiry'] != null ? DateTime.tryParse(json['expiry'].toString()) : null,
+      expiry: (json['expiry'] ?? json['expires_at']) != null
+          ? DateTime.tryParse((json['expiry'] ?? json['expires_at']).toString())
+          : null,
       scopes: json['scopes'] is List ? (json['scopes'] as List).map((e) => e.toString()).toList() : const [],
       device: json['device']?.toString(),
     );
@@ -116,7 +118,7 @@ class SessionApi implements SessionApiInterface {
   @override
   Future<void> revokeAllSessions() async {
     try {
-      await _dio.delete('/auth/sessions');
+      await _dio.post('/auth/logout-all');
     } on DioException catch (e) {
       throw mapDioError(e);
     }

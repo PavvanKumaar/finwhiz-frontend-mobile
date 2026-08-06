@@ -28,10 +28,13 @@ class AuthInterceptor extends Interceptor {
   static const List<String> _unauthenticatedPaths = [
     '/auth/login',
     '/auth/register',
+    '/auth/verify-otp',
+    '/auth/resend-otp',
+    '/auth/google',
+    '/auth/2fa/verify-login',
     '/auth/refresh',
-    '/auth/otp/send',
-    '/auth/otp/verify',
-    '/auth/oauth/callback',
+    '/auth/forgot-password',
+    '/auth/security-questions/catalog',
   ];
 
   final _logoutController = StreamController<void>.broadcast();
