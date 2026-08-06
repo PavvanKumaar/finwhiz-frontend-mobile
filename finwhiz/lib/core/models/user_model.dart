@@ -15,6 +15,17 @@ class UserModel {
     this.securityQuestionsSet = false,
   });
 
+  UserModel copyWith({bool? securityQuestionsSet}) {
+    return UserModel(
+      id: id,
+      email: email,
+      fullName: fullName,
+      avatarUrl: avatarUrl,
+      totpEnabled: totpEnabled,
+      securityQuestionsSet: securityQuestionsSet ?? this.securityQuestionsSet,
+    );
+  }
+
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
       id: json['id'] as int,

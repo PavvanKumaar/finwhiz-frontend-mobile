@@ -94,7 +94,7 @@ class _SecurityQuestionsSetupPageState extends State<SecurityQuestionsSetupPage>
         SecurityQuestionAnswer(questionId: _question2Id!, answer: _answer2Ctrl.text.trim()),
       ]);
       if (!mounted) return;
-      await context.read<AuthProvider>().validateSession();
+      context.read<AuthProvider>().markSecurityQuestionsConfigured();
       if (mounted) context.go('/home');
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());

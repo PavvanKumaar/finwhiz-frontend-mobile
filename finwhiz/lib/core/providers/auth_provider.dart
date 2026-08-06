@@ -335,6 +335,22 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Patches the cached user's `securityQuestionsSet` flag to `true` in place,
+  /// without going through [validateSession]'s `AuthValidating` state — that
+  /// state is treated by the router as "app initializing" and force-redirects
+  /// to `/loading`, which then races with the caller's own navigation back to
+  /// `/security-questions-setup` instead of wherever the caller intended.
+  void markSecurityQuestionsConfigured() {
+    if (_state is AuthAuthenticated) {
+      final current = _state as AuthAuthenticated;
+      final updatedUser = current.user.copyWith(securityQuestionsSet: true);
+      _state = AuthAuthenticated(user: updatedUser, session: current.session);
+      _cachedUser = updatedUser;
+      unawaited(_userCacheStorage.saveUser(updatedUser));
+      notifyListeners();
+    }
+  }
+
   Future<void> uploadAvatar({
     required Uint8List bytes,
     required String filename,
