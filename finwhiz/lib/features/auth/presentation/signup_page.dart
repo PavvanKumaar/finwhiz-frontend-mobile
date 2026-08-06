@@ -4,7 +4,7 @@
 //   • Background: #f7f9fb (surface)
 //   • Step 1: Full brand header (wallet icon + FinWhiz + tagline) + "Create Account"
 //     form — matches the stitch single-page layout exactly.
-//   • Steps 2-4: Minimal top-bar (back + progress + close) — same clean aesthetic.
+//   • Steps 2-5: Minimal top-bar (back + progress + close) — same clean aesthetic.
 //   • Smooth slide-and-fade step transitions (§3.4).
 
 import 'package:flutter/material.dart';
@@ -18,6 +18,7 @@ import '../../../shared/widgets/responsive_auth_scaffold.dart';
 import '../providers/signup_provider.dart';
 import 'widgets/signup_step_identity.dart';
 import 'widgets/signup_step_verification.dart';
+import 'widgets/signup_step_password.dart';
 import 'widgets/signup_step_security_questions.dart';
 import 'widgets/signup_step_profile.dart';
 
@@ -35,6 +36,7 @@ class _SignupPageState extends State<SignupPage>
   static const _stepLabels = [
     'Create Account',
     'Verify Email',
+    'Create Password',
     'Security Questions',
     'Your Profile',
   ];
@@ -94,7 +96,7 @@ class _SignupPageState extends State<SignupPage>
       body: step == 0
           // ── Step 1: Full brand layout (matches stitch reference exactly) ──
           ? _buildStep1Layout(sc, provider)
-          // ── Steps 2-4: Compact layout with progress bar ──────────────────
+          // ── Steps 2-5: Compact layout with progress bar ──────────────────
           : _buildWizardBody(sc, provider, step),
     );
   }
@@ -103,74 +105,80 @@ class _SignupPageState extends State<SignupPage>
   // Step 1 — matches the Stitch design 1:1
   // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildStep1Layout(SystematicClarityTheme sc, SignupProvider provider) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+    return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
-        child: Column(
-          children: [
-            // ── Brand header ─────────────────────────────────────────────────
-            const SizedBox(height: 24),
-            _BrandHeader(sc: sc),
-            const SizedBox(height: 40),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // ── Brand header ─────────────────────────────────────────────────
+              const SizedBox(height: 8),
+              _BrandHeader(sc: sc),
+              const SizedBox(height: 20),
 
-            // ── "Create Account" form ─────────────────────────────────────────
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              child: SignupStepIdentity(
-                key: const ValueKey('identity'),
-                onContinue: _goNext,
-                onGoogleSignup: _onGoogleSignup,
+              // ── "Create Account" form ─────────────────────────────────────────
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: SignupStepIdentity(
+                  key: const ValueKey('identity'),
+                  onContinue: _goNext,
+                  onGoogleSignup: _onGoogleSignup,
+                ),
               ),
-            ),
 
-            // ── Already have an account? ──────────────────────────────────────
-            const SizedBox(height: 8),
-            _AlreadyHaveAccount(sc: sc),
-            const SizedBox(height: 24),
-          ],
+              // ── Already have an account? ──────────────────────────────────────
+              const SizedBox(height: 8),
+              _AlreadyHaveAccount(sc: sc),
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // Steps 2–4 body — top bar is hoisted out to ResponsiveAuthScaffold.topBar
+  // Steps 2–5 body — top bar is hoisted out to ResponsiveAuthScaffold.topBar
   // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildWizardBody(
       SystematicClarityTheme sc, SignupProvider provider, int step) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+    return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            const SizedBox(height: 8),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              reverseDuration: const Duration(milliseconds: 200),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (child, animation) {
-                final offsetIn = _goingForward
-                    ? const Offset(0.08, 0)
-                    : const Offset(-0.08, 0);
-                final slideAnim = Tween<Offset>(
-                  begin: offsetIn,
-                  end: Offset.zero,
-                ).animate(CurvedAnimation(
-                  parent: animation,
-                  curve: Curves.easeOutCubic,
-                ));
-                return FadeTransition(
-                  opacity: animation,
-                  child: SlideTransition(position: slideAnim, child: child),
-                );
-              },
-              child: _buildStep(step),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const SizedBox(height: 8),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                reverseDuration: const Duration(milliseconds: 200),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) {
+                  final offsetIn = _goingForward
+                      ? const Offset(0.08, 0)
+                      : const Offset(-0.08, 0);
+                  final slideAnim = Tween<Offset>(
+                    begin: offsetIn,
+                    end: Offset.zero,
+                  ).animate(CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutCubic,
+                  ));
+                  return FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(position: slideAnim, child: child),
+                  );
+                },
+                child: _buildStep(step),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -179,8 +187,8 @@ class _SignupPageState extends State<SignupPage>
   Widget _buildTopBar(SystematicClarityTheme sc, SignupProvider provider, int step) {
     // A Google-resumed flow only ever shows this one step (Profile Details) —
     // display it as "Step 2 of 2" (Google sign-in being the implicit step 1)
-    // rather than the full 4-step wizard's "Step 4 of 4", which would be
-    // misleading since steps 1-3 never happened for this user.
+    // rather than the full 5-step wizard's "Step 5 of 5", which would be
+    // misleading since steps 1-4 never happened for this user.
     final total = provider.isGoogleResumedFlow ? 2 : SignupProvider.totalSteps;
     final displayStep = provider.isGoogleResumedFlow ? 2 : step + 1;
     return Container(
@@ -292,11 +300,16 @@ class _SignupPageState extends State<SignupPage>
           onVerified: _goNext,
         );
       case 2:
+        return SignupStepPassword(
+          key: const ValueKey('password'),
+          onContinue: _goNext,
+        );
+      case 3:
         return SignupStepSecurityQuestions(
           key: const ValueKey('security'),
           onContinue: _goNext,
         );
-      case 3:
+      case 4:
         return SignupStepProfile(
           key: const ValueKey('profile'),
           onComplete: _onComplete,
@@ -320,24 +333,25 @@ class _BrandHeader extends StatelessWidget {
       children: [
         // Wallet icon — matches stitch "account_balance_wallet" filled style
         Container(
-          width: 72,
-          height: 72,
+          width: 52,
+          height: 52,
           decoration: BoxDecoration(
             color: sc.primary.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
           ),
           child: Icon(
             Icons.account_balance_wallet_rounded,
-            size: 40,
+            size: 26,
             color: sc.primary,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Text(
           'FinWhiz',
           style: sc.headlineXL.copyWith(
             color: sc.primary,
-            letterSpacing: -0.02 * 36,
+            fontSize: 28,
+            letterSpacing: -0.02 * 28,
           ),
         ),
         const SizedBox(height: 6),

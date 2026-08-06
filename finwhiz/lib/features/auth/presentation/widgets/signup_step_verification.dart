@@ -44,6 +44,9 @@ class _SignupStepVerificationState extends State<SignupStepVerification>
 
   bool _showSuccess = false;
 
+  // ── Focus tracking (Fix 3) ────────────────────────────────────────────────
+  int _focusedIndex = -1;
+
   @override
   void initState() {
     super.initState();
@@ -64,6 +67,13 @@ class _SignupStepVerificationState extends State<SignupStepVerification>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _nodes[0].requestFocus();
     });
+
+    // Wire focus listeners so _focusedIndex tracks the active box (Fix 3)
+    for (int i = 0; i < _nodes.length; i++) {
+      _nodes[i].addListener(() {
+        if (mounted) setState(() => _focusedIndex = _nodes[i].hasFocus ? i : -1);
+      });
+    }
   }
 
   @override
@@ -223,29 +233,53 @@ class _SignupStepVerificationState extends State<SignupStepVerification>
   }
 
   Widget _buildBox(int i, SystematicClarityTheme sc, bool isVerifying) {
-    return Container(
+    final isFocused = _focusedIndex == i;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
       margin: const EdgeInsets.symmetric(horizontal: 4),
       width: 44,
       height: 52,
       decoration: BoxDecoration(
         color: sc.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: sc.outlineVariant, width: 1.5),
-      ),
-      child: TextField(
-        controller: _ctrls[i],
-        focusNode: _nodes[i],
-        enabled: !isVerifying,
-        textAlign: TextAlign.center,
-        keyboardType: TextInputType.number,
-        maxLength: 1,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        style: sc.headlineLG,
-        decoration: const InputDecoration(
-          border: InputBorder.none,
-          counterText: '',
+        border: Border.all(
+          color: isFocused ? sc.primary : sc.outlineVariant,
+          width: 1.5, // constant — never changes (no layout shift)
         ),
-        onChanged: (v) => _onDigitChanged(i, v),
+        boxShadow: isFocused
+            ? [BoxShadow(color: sc.primary.withValues(alpha: 0.10), blurRadius: 6, offset: const Offset(0, 2))]
+            : [],
+      ),
+      // ClipRRect ensures no TextField internal drawing bleeds outside the rounded border
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(9),
+        child: TextField(
+          controller: _ctrls[i],
+          focusNode: _nodes[i],
+          enabled: !isVerifying,
+          textAlign: TextAlign.center,
+          keyboardType: TextInputType.number,
+          maxLength: 1,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          style: sc.labelMD.copyWith(
+            color: sc.onSurface,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+          ),
+          decoration: InputDecoration(
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            disabledBorder: InputBorder.none,
+            counterText: '',
+            // Explicitly disable fill so global InputDecorationTheme doesn't override
+            filled: false,
+            fillColor: Colors.transparent,
+            contentPadding: EdgeInsets.zero,
+            isDense: true,
+          ),
+          onChanged: (v) => _onDigitChanged(i, v),
+        ),
       ),
     );
   }
