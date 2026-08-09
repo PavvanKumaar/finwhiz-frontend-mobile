@@ -23,8 +23,9 @@ class OtpRequest {
   final String email;
   // Backend registration is pending-registration-based: creating the OTP
   // *is* the registration call, so it needs the full name up front. The
-  // password is deliberately NOT included — it's set only after OTP
-  // verification via setPassword() (POST /auth/me/password).
+  // password is deliberately NOT included — the account itself isn't created
+  // until completeRegistration() (POST /auth/register/complete), after OTP
+  // verification, once the password is known too.
   final String? fullName;
 }
 
@@ -32,21 +33,19 @@ class OtpVerifyRequest {
   const OtpVerifyRequest({required this.email, required this.code});
   final String email;
   final String code;
-  // No password here — the backend's verify-otp call creates the user AND
-  // issues a session (access + refresh tokens) in its response, so the
-  // client is authenticated immediately after verification. The password is
-  // set afterwards via setPassword() (POST /auth/me/password).
+  // No password here — verify-otp only proves email ownership. It does NOT
+  // create the account or issue a session; it returns an opaque, short-lived
+  // registrationToken that completeRegistration() later exchanges (together
+  // with the password) for the real account and its session.
 }
 
 class OtpVerifyResponse {
   const OtpVerifyResponse({
     required this.verified,
-    this.accessToken,
-    this.refreshToken,
+    this.registrationToken,
   });
   final bool verified;
-  final String? accessToken; // session access token returned by verify-otp
-  final String? refreshToken; // session refresh token returned by verify-otp
+  final String? registrationToken; // bearer token for completeRegistration()
 }
 
 class GoogleAuthResult {
@@ -100,6 +99,10 @@ class WeakPasswordError extends SignupError {
   const WeakPasswordError() : super('Password must be at least 8 characters long.');
 }
 
+class RegistrationSessionExpiredError extends SignupError {
+  const RegistrationSessionExpiredError() : super('Your session expired. Please verify your email again.');
+}
+
 // ---------------------------------------------------------------------------
 // §1.1  Abstract interface
 // ---------------------------------------------------------------------------
@@ -122,13 +125,12 @@ abstract class SignupApiInterface {
   /// Throws [OtpExpiredError] or [OtpInvalidError] on failure.
   Future<OtpVerifyResponse> verifyOtp(OtpVerifyRequest request);
 
-  /// Set a password for the currently-authenticated user.
-  ///
-  /// Called from the post-verification "Create Password" step — the account
-  /// already exists (created by [verifyOtp]); this fills in its password.
-  /// Requires the session tokens issued by [verifyOtp].
-  /// Throws [WeakPasswordError] on validation failure.
-  Future<void> setPassword(String password);
+  /// Create the account, using the password chosen on the post-verification
+  /// "Create Password" step together with the [registrationToken] returned
+  /// by [verifyOtp]. The account does not exist before this call succeeds —
+  /// this is what actually creates it and establishes the session.
+  /// Throws [WeakPasswordError] or [RegistrationSessionExpiredError] on failure.
+  Future<void> completeRegistration({required String registrationToken, required String password});
 
   /// Create an account after email verification.
   /// Throws [EmailAlreadyExistsError], [WeakPasswordError], etc. on failure.
@@ -150,12 +152,14 @@ abstract class SignupApiInterface {
 // ---------------------------------------------------------------------------
 // AuthApiImpl — real backend, wired against the pending-registration +
 // email-OTP flow implemented in app/controllers/auth_controller.py:
-//   sendOtp()      -> POST /auth/register     (creates the pending row + emails the code)
-//   verifyOtp()    -> POST /auth/verify-otp   (creates the real user + issues a session,
-//                                               returning access/refresh tokens in the response)
-//   setPassword()  -> POST /auth/me/password  (sets the password for the authenticated user)
-//   signupWithEmail() -> GET /auth/me         (registration is already complete by this
-//                                               point; this just returns the current user)
+//   sendOtp()             -> POST /auth/register           (creates the pending row + emails the code;
+//                                                             no account exists yet)
+//   verifyOtp()           -> POST /auth/verify-otp          (proves email ownership, returns an opaque
+//                                                             registrationToken — still no account)
+//   completeRegistration() -> POST /auth/register/complete  (creates the account using the password +
+//                                                             registrationToken, returns the session)
+//   signupWithEmail()     -> GET /auth/me                   (registration is already complete by this
+//                                                             point; this just returns the current user)
 // ---------------------------------------------------------------------------
 
 class _GenericSignupError extends SignupError {
@@ -200,6 +204,23 @@ class AuthApiImpl implements SignupApiInterface {
         'code': request.code,
       });
       final data = response.data as Map<String, dynamic>;
+      return OtpVerifyResponse(
+        verified: true,
+        registrationToken: data['registration_token'] as String?,
+      );
+    } on DioException catch (e) {
+      throw _mapVerifyError(e);
+    }
+  }
+
+  @override
+  Future<void> completeRegistration({required String registrationToken, required String password}) async {
+    try {
+      final response = await _dio.post('/auth/register/complete', data: {
+        'registration_token': registrationToken,
+        'password': password,
+      });
+      final data = response.data as Map<String, dynamic>;
       final accessToken = data['access_token'] as String?;
       final refreshToken = data['refresh_token'] as String?;
       if (accessToken != null && refreshToken != null) {
@@ -208,20 +229,6 @@ class AuthApiImpl implements SignupApiInterface {
           refreshToken: refreshToken,
         );
       }
-      return OtpVerifyResponse(
-        verified: true,
-        accessToken: accessToken,
-        refreshToken: refreshToken,
-      );
-    } on DioException catch (e) {
-      throw _mapVerifyError(e);
-    }
-  }
-
-  @override
-  Future<void> setPassword(String password) async {
-    try {
-      await _dio.post('/auth/me/password', data: {'password': password});
     } on DioException catch (e) {
       throw _mapPasswordSetError(e);
     }
@@ -344,6 +351,9 @@ class AuthApiImpl implements SignupApiInterface {
     if (e.response?.statusCode == 422) {
       return const WeakPasswordError();
     }
+    if (e.response?.statusCode == 401) {
+      return const RegistrationSessionExpiredError();
+    }
     return _GenericSignupError(_detailOf(e) ?? 'Failed to set your password. Please try again.');
   }
 
@@ -387,7 +397,7 @@ class AuthApiImpl implements SignupApiInterface {
 /// Behaviour (configurable for tests):
 ///   - [sendOtp]: succeeds after 800ms
 ///   - [verifyOtp]: code "123456" always succeeds; anything else → OtpInvalidError
-///   - [setPassword]: succeeds after 600ms for passwords ≥ 8 chars; else → WeakPasswordError
+///   - [completeRegistration]: succeeds after 600ms for passwords ≥ 8 chars; else → WeakPasswordError
 ///   - [signupWithEmail]: succeeds after 1s and returns a fake UserModel
 ///   - [signupWithGoogle]: succeeds after 800ms and returns a fake UserModel
 ///
@@ -425,13 +435,12 @@ class AuthApiStub implements SignupApiInterface {
     if (request.code != validOtpCode) throw const OtpInvalidError();
     return const OtpVerifyResponse(
       verified: true,
-      accessToken: 'stub-otp-access-token',
-      refreshToken: 'stub-otp-refresh-token',
+      registrationToken: 'stub-registration-token',
     );
   }
 
   @override
-  Future<void> setPassword(String password) async {
+  Future<void> completeRegistration({required String registrationToken, required String password}) async {
     await _delay(600);
     if (simulateNetworkError) throw const NetworkUnavailableError();
     if (password.length < 8) throw const WeakPasswordError();

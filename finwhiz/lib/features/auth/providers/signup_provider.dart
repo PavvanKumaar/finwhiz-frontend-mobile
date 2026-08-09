@@ -90,7 +90,7 @@ class SignupProvider extends ChangeNotifier {
   String? _otpError;          // shown inside OTP step
   String? get otpError => _otpError;
 
-  String? _otpToken;          // session access token returned by verifyOtp()
+  String? _registrationToken; // opaque bearer token returned by verifyOtp(), consumed by setPassword()
 
   // ── §2.3  OTP resend cooldown ──────────────────────────────────────────────
   // Must match OTP_RESEND_COOLDOWN_SECONDS in auth_service.py — a shorter
@@ -193,7 +193,7 @@ class SignupProvider extends ChangeNotifier {
 
     try {
       final resp = await _api.verifyOtp(OtpVerifyRequest(email: email, code: code));
-      _otpToken = resp.accessToken;
+      _registrationToken = resp.registrationToken;
       _verificationState = EmailVerificationState.verified;
       _cancelCooldown();
       notifyListeners();
@@ -208,19 +208,26 @@ class SignupProvider extends ChangeNotifier {
 
   /// Set the password chosen on the post-verification Create Password step.
   ///
-  /// Validates the minimum length locally, stores the password in provider
-  /// state, and submits it to the backend password-set endpoint. Returns
-  /// true on success — wizard advances to the Security Questions step.
+  /// This is what actually creates the account — combining the password with
+  /// the [_registrationToken] from [verifyOtp]. Nothing is written to the
+  /// backend's users table before this call succeeds. Returns true on
+  /// success — wizard advances to the Security Questions step.
   Future<bool> setPassword(String newPassword) async {
     if (newPassword.length < 8) {
       _signupError = 'Password must be at least 8 characters long.';
       notifyListeners();
       return false;
     }
+    final registrationToken = _registrationToken;
+    if (registrationToken == null) {
+      _signupError = 'Your session expired. Please verify your email again.';
+      notifyListeners();
+      return false;
+    }
     password = newPassword;
     _setLoading(true);
     try {
-      await _api.setPassword(newPassword);
+      await _api.completeRegistration(registrationToken: registrationToken, password: newPassword);
       _signupError = null;
       return true;
     } catch (e) {
@@ -261,7 +268,7 @@ class SignupProvider extends ChangeNotifier {
       _createdUser = await _api.signupWithEmail(SignupRequest(
         email: email,
         fullName: fullNameOverride ?? fullName,
-        otpToken: _otpToken,
+        otpToken: _registrationToken,
       ));
       _signupError = null;
       return true;
@@ -354,7 +361,7 @@ class SignupProvider extends ChangeNotifier {
       _createdUser ??= await _api.signupWithEmail(SignupRequest(
         email: email,
         fullName: fullName,
-        otpToken: _otpToken,
+        otpToken: _registrationToken,
       ));
       _signupError = null;
       return true;
@@ -370,7 +377,7 @@ class SignupProvider extends ChangeNotifier {
 
   void _resetVerification() {
     _verificationState = EmailVerificationState.idle;
-    _otpToken = null;
+    _registrationToken = null;
     _otpError = null;
     _cancelCooldown();
   }

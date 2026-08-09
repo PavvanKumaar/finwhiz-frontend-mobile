@@ -7,6 +7,7 @@ class RecordingSignupApi implements SignupApiInterface {
   OtpRequest? lastSendOtp;
   OtpVerifyRequest? lastVerifyOtp;
   String? setPasswordPassword;
+  String? lastRegistrationToken;
   int setPasswordCallCount = 0;
   Object? errorToThrow;
 
@@ -25,15 +26,15 @@ class RecordingSignupApi implements SignupApiInterface {
     if (errorToThrow != null) throw errorToThrow!;
     return const OtpVerifyResponse(
       verified: true,
-      accessToken: 'access-token',
-      refreshToken: 'refresh-token',
+      registrationToken: 'registration-token',
     );
   }
 
   @override
-  Future<void> setPassword(String password) async {
+  Future<void> completeRegistration({required String registrationToken, required String password}) async {
     setPasswordCallCount++;
     setPasswordPassword = password;
+    lastRegistrationToken = registrationToken;
     if (errorToThrow != null) throw errorToThrow!;
   }
 
@@ -116,16 +117,29 @@ void main() {
     expect(provider.password, isEmpty);
   });
 
-  test('setPassword stores the password and submits it after verification', () async {
+  test('setPassword rejects without calling the API if OTP was never verified', () async {
+    final success = await provider.setPassword('SecurePass123');
+
+    expect(success, isFalse);
+    expect(provider.signupError, 'Your session expired. Please verify your email again.');
+    expect(api.setPasswordCallCount, 0);
+  });
+
+  test('setPassword stores the password and submits it (with the registration token) after verification', () async {
+    provider.email = 'jane@example.com';
+    await provider.verifyOtp('123456');
     final success = await provider.setPassword('SecurePass123');
 
     expect(success, isTrue);
     expect(provider.password, 'SecurePass123');
     expect(api.setPasswordCallCount, 1);
     expect(api.setPasswordPassword, 'SecurePass123');
+    expect(api.lastRegistrationToken, 'registration-token');
   });
 
   test('setPassword surfaces API errors as signupError', () async {
+    provider.email = 'jane@example.com';
+    await provider.verifyOtp('123456');
     api.errorToThrow = const WeakPasswordError();
     final success = await provider.setPassword('SecurePass123');
 
