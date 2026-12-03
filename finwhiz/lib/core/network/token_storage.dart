@@ -1,4 +1,5 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../storage/safe_secure_storage.dart';
 
 /// Persists JWT access/refresh tokens in the platform secure keystore.
 ///
@@ -7,10 +8,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// - **NEVER PERSIST:** `AuthState` discriminant, `isLoading`, `isValidating`, OTP countdown seconds, OTP code value, raw password, 2FA pending credentials
 class TokenStorage {
   TokenStorage({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+      : _storage = SafeSecureStorage(storage ?? appSecureStorage);
   static final TokenStorage instance = TokenStorage();
 
-  final FlutterSecureStorage _storage;
+  final SafeSecureStorage _storage;
 
   static const _accessKey = 'access_token';
   static const _refreshKey = 'refresh_token';
@@ -19,15 +20,15 @@ class TokenStorage {
     required String accessToken,
     required String refreshToken,
   }) async {
-    await _storage.write(key: _accessKey, value: accessToken);
-    await _storage.write(key: _refreshKey, value: refreshToken);
+    await _storage.write(_accessKey, accessToken);
+    await _storage.write(_refreshKey, refreshToken);
   }
 
-  Future<String?> get accessToken => _storage.read(key: _accessKey);
-  Future<String?> get refreshToken => _storage.read(key: _refreshKey);
+  Future<String?> get accessToken => _storage.read(_accessKey);
+  Future<String?> get refreshToken => _storage.read(_refreshKey);
 
   Future<void> clear() async {
-    await _storage.delete(key: _accessKey);
-    await _storage.delete(key: _refreshKey);
+    await _storage.delete(_accessKey);
+    await _storage.delete(_refreshKey);
   }
 }

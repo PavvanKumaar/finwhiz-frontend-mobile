@@ -1,13 +1,14 @@
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../storage/safe_secure_storage.dart';
 import '../models/user_model.dart';
 
 class UserCacheStorage {
   UserCacheStorage({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+      : _storage = SafeSecureStorage(storage ?? appSecureStorage);
   static final UserCacheStorage instance = UserCacheStorage();
 
-  final FlutterSecureStorage _storage;
+  final SafeSecureStorage _storage;
   static const _userKey = 'cached_user_info';
 
   Future<void> saveUser(UserModel user) async {
@@ -17,11 +18,11 @@ class UserCacheStorage {
       if (user.fullName != null) 'fullName': user.fullName,
       if (user.avatarUrl != null) 'avatarUrl': user.avatarUrl,
     };
-    await _storage.write(key: _userKey, value: jsonEncode(map));
+    await _storage.write(_userKey, jsonEncode(map));
   }
 
   Future<UserModel?> getUser() async {
-    final jsonStr = await _storage.read(key: _userKey);
+    final jsonStr = await _storage.read(_userKey);
     if (jsonStr == null || jsonStr.isEmpty) return null;
     try {
       final map = jsonDecode(jsonStr) as Map<String, dynamic>;
@@ -37,6 +38,6 @@ class UserCacheStorage {
   }
 
   Future<void> clear() async {
-    await _storage.delete(key: _userKey);
+    await _storage.delete(_userKey);
   }
 }
