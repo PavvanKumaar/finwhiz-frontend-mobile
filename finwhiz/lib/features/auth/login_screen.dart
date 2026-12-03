@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/auth/auth_state.dart';
 import '../../core/auth/loading_key.dart';
+import '../../core/demo/demo_data.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/responsive_auth_scaffold.dart';
@@ -79,6 +80,12 @@ class _LoginScreenState extends State<LoginScreen> {
     } else if (auth.state is! AuthRequires2FA) {
       setState(() => _formError = auth.errorMessage ?? 'Login failed.');
     }
+  }
+
+  Future<void> _loginAsDemo() {
+    _emailCtrl.text = DemoData.email;
+    _passwordCtrl.text = DemoData.password;
+    return _login();
   }
 
   Future<void> _verifyCode() async {
@@ -300,6 +307,16 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 12),
+                    // Works with no backend running — see lib/core/demo/demo_data.dart.
+                    TextButton.icon(
+                      onPressed: _loginAsDemo,
+                      icon: Icon(Icons.play_circle_outline, size: 18, color: primaryColor),
+                      label: Text(
+                        'Explore with demo account',
+                        style: sc.labelSM.copyWith(color: primaryColor),
+                      ),
                     ),
                   ],
 

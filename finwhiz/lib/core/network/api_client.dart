@@ -4,7 +4,7 @@ import 'package:dio/dio.dart';
 import '../models/app_error.dart';
 import 'api_config.dart';
 import 'auth_interceptor.dart';
-import 'mock_admin_interceptor.dart';
+import 'placeholder_interceptors.dart';
 
 @Deprecated('Use ServerError or AppError instead')
 typedef ApiException = ServerError;
@@ -117,17 +117,27 @@ class ApiClient {
       receiveTimeout: ApiConfig.receiveTimeout,
       headers: {'Content-Type': 'application/json'},
     ));
-    dio.interceptors.add(MockAdminInterceptor());
+    // Order matters: demo answers before anything else runs; the
+    // placeholder fallback sees errors only after auth/refresh gave up.
+    dio.interceptors.add(DemoModeInterceptor());
+    dio.interceptors.add(PlaceholderFallbackInterceptor());
     return dio;
   }
 
   Dio _buildBackendDio() {
-    final dio = _buildPlainDio(ApiConfig.backendBaseUrl);
+    final dio = Dio(BaseOptions(
+      baseUrl: ApiConfig.backendBaseUrl,
+      connectTimeout: ApiConfig.connectTimeout,
+      receiveTimeout: ApiConfig.receiveTimeout,
+      headers: {'Content-Type': 'application/json'},
+    ));
     authInterceptor = AuthInterceptor(
       dio: dio,
       refreshDio: _refreshDio,
     );
+    dio.interceptors.add(DemoModeInterceptor());
     dio.interceptors.add(authInterceptor);
+    dio.interceptors.add(PlaceholderFallbackInterceptor());
 
     return dio;
   }
