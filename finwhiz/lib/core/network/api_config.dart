@@ -31,8 +31,22 @@ class ApiConfig {
       ? const String.fromEnvironment('DATA_MINING_BASE_URL')
       : 'http://$_hostAlias:8005';
 
-  static const Duration connectTimeout = Duration(seconds: 15);
+  // Short enough that, with no backend running, the placeholder fallback
+  // kicks in quickly instead of leaving screens spinning.
+  static const Duration connectTimeout = Duration(seconds: 8);
   static const Duration receiveTimeout = Duration(seconds: 15);
+
+  /// Serve every request from the built-in demo data, never touching the
+  /// network: `flutter run --dart-define=DEMO_MODE=true`. Any credentials
+  /// sign in. Without it, only the demo account (see `DemoData`) is local.
+  static const bool demoMode = bool.fromEnvironment('DEMO_MODE');
+
+  /// Also replace *empty* GET results (e.g. a brand-new account with no
+  /// transactions) with placeholder data:
+  /// `--dart-define=PLACEHOLDER_ON_EMPTY=true`. Off by default so real
+  /// accounts never see sample rows mixed into their own data; failed
+  /// requests (backend unreachable) always fall back regardless.
+  static const bool placeholderOnEmpty = bool.fromEnvironment('PLACEHOLDER_ON_EMPTY');
 
   /// `ws://`/`wss://` form of [backendBaseUrl], for the live
   /// category-classifier websocket.

@@ -8,7 +8,6 @@ import 'package:flutter/foundation.dart';
 import '../../features/auth/data/auth_api.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/data/oauth_config.dart';
-import '../../features/auth/data/session_api.dart';
 import '../auth/auth_state.dart';
 import '../auth/loading_key.dart';
 import '../auth/user_cache_storage.dart';
@@ -113,28 +112,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  // ── Admin placeholder ─────────────────────────────────────────────────────
-  // Hardcoded credentials for frontend-only development/demo.
-  // No backend call is made; a fake AuthSessionPair is returned immediately.
-  static const String _adminEmail    = 'admin@email.com';
-  static const String _adminPassword = 'admin123';
-
-  AuthSessionPair _buildAdminSession() {
-    final user = UserModel(
-      id: 0,
-      email: _adminEmail,
-      fullName: 'Admin User',
-      avatarUrl: null,
-      totpEnabled: false,
-    );
-    const session = SessionInfo(
-      scopes: ['admin', 'read', 'write'],
-      device: 'Admin Device',
-    );
-    return AuthSessionPair(user: user, session: session);
-  }
-  // ──────────────────────────────────────────────────────────────────────────
-
   Future<bool> login(String email, String password) async {
     if (_lock != null && !_lock!.isCompleted) {
       final res = await _lock!.future;
@@ -147,17 +124,6 @@ class AuthProvider extends ChangeNotifier {
     _state = const AuthLoggingIn();
     notifyListeners();
     try {
-      // ── Admin placeholder short-circuit ──────────────────────────────────
-      if (email.trim().toLowerCase() == _adminEmail &&
-          password == _adminPassword) {
-        final pair = _buildAdminSession();
-        _state = AuthAuthenticated(user: pair.user, session: pair.session);
-        _cachedUser = pair.user;
-        await _userCacheStorage.saveUser(pair.user);
-        completer.complete(true);
-        return true;
-      }
-      // ─────────────────────────────────────────────────────────────────────
       final result = await _repository.login(email: email, password: password);
       if (result.requiresTwoFactor) {
         _state = AuthRequires2FA(maskEmail(email));

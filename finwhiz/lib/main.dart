@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'core/auth/auth_state.dart';
+import 'core/network/placeholder_interceptors.dart';
 import 'core/providers/auth_provider.dart';
 import 'core/providers/currency_provider.dart';
 import 'core/providers/finance_provider.dart';
@@ -49,6 +50,8 @@ class _FinWhizAppState extends State<FinWhizApp> {
     if (isAuthenticated && !_lastWasAuthenticated) {
       _financeProvider.loadTransactions();
       _trackerProvider.loadAll();
+    } else if (!isAuthenticated && _lastWasAuthenticated) {
+      PlaceholderStatus.clear();
     }
     _lastWasAuthenticated = isAuthenticated;
   }
@@ -84,7 +87,8 @@ class _FinWhizAppState extends State<FinWhizApp> {
               if (authState is AuthInitial || authState is AuthValidating) {
                 return const _SplashScreen();
               }
-              return routedChild!;
+              if (!authState.isAuthenticated) return routedChild!;
+              return _SampleDataBanner(child: routedChild!);
             },
           );
         },
@@ -100,6 +104,71 @@ class _SplashScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Scaffold(
       body: Center(child: CircularProgressIndicator()),
+    );
+  }
+}
+
+/// Thin strip above the app telling the user the numbers on screen are
+/// placeholders — either the demo account, or a real account whose backend
+/// couldn't be reached.
+class _SampleDataBanner extends StatelessWidget {
+  const _SampleDataBanner({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        PlaceholderStatus.demoActive,
+        PlaceholderStatus.showingFallback,
+      ]),
+      builder: (context, _) {
+        final demo = PlaceholderStatus.demoActive.value;
+        final fallback = PlaceholderStatus.showingFallback.value;
+        if (!demo && !fallback) return child;
+        final message = demo
+            ? 'Demo account — showing sample data'
+            : "Can't reach the server — showing sample data";
+        final scheme = Theme.of(context).colorScheme;
+        return Column(
+          children: [
+            Material(
+              color: demo ? scheme.secondaryContainer : scheme.errorContainer,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  child: Row(
+                    children: [
+                      Icon(
+                        demo ? Icons.science_outlined : Icons.cloud_off_outlined,
+                        size: 16,
+                        color: demo ? scheme.onSecondaryContainer : scheme.onErrorContainer,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          message,
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                color: demo ? scheme.onSecondaryContainer : scheme.onErrorContainer,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: child,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

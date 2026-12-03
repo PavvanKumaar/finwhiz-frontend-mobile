@@ -86,6 +86,29 @@ flutter run -d chrome
 
 ---
 
+### 4. Running Without a Backend (Demo / Offline)
+
+The app runs on its own — no backend services required.
+
+**Demo account** — tap **Explore with demo account** on the login screen, or sign in with:
+
+| Field    | Value              |
+|----------|--------------------|
+| Email    | `demo@finwhiz.app` |
+| Password | `Demo@1234`        |
+
+(The old `admin@email.com` / `admin123` login also still works.) Every request is answered locally with sample data, and anything you add (transactions, loan payments, contributions, stock buys/sells, FDs) is kept in memory until you log out.
+
+**Fully offline build** — serve *every* request from sample data, any credentials sign in:
+
+```bash
+flutter run -d chrome --dart-define=DEMO_MODE=true
+```
+
+**Real account, backend down** — if a screen's GET request fails (offline, timeout, 5xx), it shows sample data instead of an error, with a banner saying so. Your profile/session is never faked. To also fill *empty* results (e.g. a brand-new account) add `--dart-define=PLACEHOLDER_ON_EMPTY=true`.
+
+The sample data lives in `lib/core/demo/demo_data.dart`; the logic that serves it is in `lib/core/network/placeholder_interceptors.dart`.
+
 ## 📁 Project Structure
 
 If you want to explore the code, here is where everything is located:

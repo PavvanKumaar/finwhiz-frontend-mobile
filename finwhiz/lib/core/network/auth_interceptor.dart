@@ -59,6 +59,8 @@ class AuthInterceptor extends Interceptor {
           type: DioExceptionType.connectionError,
           error: const OfflineError('No internet connection'),
         ),
+        // Let PlaceholderFallbackInterceptor turn this into sample data.
+        true,
       );
     }
 

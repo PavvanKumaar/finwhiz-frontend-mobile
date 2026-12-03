@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/auth/auth_state.dart';
 import '../../core/auth/loading_key.dart';
+import '../../core/demo/demo_data.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/responsive_auth_scaffold.dart';
@@ -26,14 +27,14 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _emailCtrl    = TextEditingController();
+  final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
-  final _codeCtrl     = TextEditingController();
+  final _codeCtrl = TextEditingController();
 
-  final _emailFocus    = FocusNode();
+  final _emailFocus = FocusNode();
   final _passwordFocus = FocusNode();
 
-  bool _emailFocused    = false;
+  bool _emailFocused = false;
   bool _passwordFocused = false;
   bool _obscurePassword = true;
   String? _formError;
@@ -41,10 +42,10 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    _emailFocus.addListener(() =>
-        setState(() => _emailFocused = _emailFocus.hasFocus));
-    _passwordFocus.addListener(() =>
-        setState(() => _passwordFocused = _passwordFocus.hasFocus));
+    _emailFocus.addListener(
+        () => setState(() => _emailFocused = _emailFocus.hasFocus));
+    _passwordFocus.addListener(
+        () => setState(() => _passwordFocused = _passwordFocus.hasFocus));
   }
 
   @override
@@ -58,7 +59,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _login() async {
-    final email    = _emailCtrl.text.trim();
+    final email = _emailCtrl.text.trim();
     final password = _passwordCtrl.text;
     if (email.isEmpty || password.isEmpty) {
       setState(() => _formError = 'Please enter your email and password.');
@@ -66,11 +67,12 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     setState(() => _formError = null);
 
-    final auth    = context.read<AuthProvider>();
+    final auth = context.read<AuthProvider>();
     final success = await auth.login(email, password);
     if (!mounted) return;
     if (success) {
-      final returnTo = GoRouterState.of(context).uri.queryParameters['returnTo'];
+      final returnTo =
+          GoRouterState.of(context).uri.queryParameters['returnTo'];
       if (returnTo != null && returnTo.isNotEmpty) {
         context.go(returnTo);
       } else {
@@ -81,15 +83,22 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _loginAsDemo() {
+    _emailCtrl.text = DemoData.email;
+    _passwordCtrl.text = DemoData.password;
+    return _login();
+  }
+
   Future<void> _verifyCode() async {
     final code = _codeCtrl.text.trim();
     if (code.isEmpty) {
-      setState(() => _formError = 'Enter the 6-digit code from your authenticator app.');
+      setState(() =>
+          _formError = 'Enter the 6-digit code from your authenticator app.');
       return;
     }
     setState(() => _formError = null);
 
-    final auth    = context.read<AuthProvider>();
+    final auth = context.read<AuthProvider>();
     final success = await auth.verifyTwoFactor(
       email: _emailCtrl.text.trim(),
       password: _passwordCtrl.text,
@@ -97,7 +106,8 @@ class _LoginScreenState extends State<LoginScreen> {
     );
     if (!mounted) return;
     if (success) {
-      final returnTo = GoRouterState.of(context).uri.queryParameters['returnTo'];
+      final returnTo =
+          GoRouterState.of(context).uri.queryParameters['returnTo'];
       if (returnTo != null && returnTo.isNotEmpty) {
         context.go(returnTo);
       } else {
@@ -115,31 +125,32 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final sc       = Theme.of(context).extension<SystematicClarityTheme>()!;
-    final auth     = context.watch<AuthProvider>();
+    final sc = Theme.of(context).extension<SystematicClarityTheme>()!;
+    final auth = context.watch<AuthProvider>();
     final needsCode = auth.state is AuthRequires2FA;
 
-    const outlineVariant   = Color(0xFFC3C5D8);
+    const outlineVariant = Color(0xFFC3C5D8);
     const onSurfaceVariant = Color(0xFF434655);
-    const primaryColor     = Color(0xFF004EDE);
+    const primaryColor = Color(0xFF004EDE);
 
     return ResponsiveAuthScaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const SizedBox(height: 8),
+      body: SingleChildScrollView(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const SizedBox(height: 8),
 
-                // ── Brand header (matches SignupPage Step 1 exactly) ──────────
-                _BrandHeader(sc: sc, needsCode: needsCode),
-                const SizedBox(height: 20),
+                  // ── Brand header (matches SignupPage Step 1 exactly) ──────────
+                  _BrandHeader(sc: sc, needsCode: needsCode),
+                  const SizedBox(height: 20),
 
-                // ── Title ─────────────────────────────────────────────────────
+                  // ── Title ─────────────────────────────────────────────────────
 
                   Text(
                     needsCode ? 'Two-Factor Verification' : 'Welcome Back',
@@ -206,7 +217,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       primaryColor: primaryColor,
                       sc: sc,
                       suffixWidget: GestureDetector(
-                        onTap: () => setState(() => _obscurePassword = !_obscurePassword),
+                        onTap: () => setState(
+                            () => _obscurePassword = !_obscurePassword),
                         child: Icon(
                           _obscurePassword
                               ? Icons.visibility_off_outlined
@@ -244,7 +256,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   // ── Primary action button ─────────────────────────────────────────────
                   _LoginButton(
                     label: needsCode ? 'Verify' : 'Login',
-                    isLoading: auth.isLoadingFor(LoadingKey.loginButton) || auth.isLoadingFor(LoadingKey.otpVerify),
+                    isLoading: auth.isLoadingFor(LoadingKey.loginButton) ||
+                        auth.isLoadingFor(LoadingKey.otpVerify),
                     onPressed: needsCode ? _verifyCode : _login,
                     primaryColor: primaryColor,
                     sc: sc,
@@ -301,6 +314,17 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 12),
+                    // Works with no backend running — see lib/core/demo/demo_data.dart.
+                    TextButton.icon(
+                      onPressed: _loginAsDemo,
+                      icon: Icon(Icons.play_circle_outline,
+                          size: 18, color: primaryColor),
+                      label: Text(
+                        'Explore with demo account',
+                        style: sc.labelSM.copyWith(color: primaryColor),
+                      ),
+                    ),
                   ],
 
                   const SizedBox(height: 16),
@@ -309,7 +333,8 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-      );
+      ),
+    );
   }
 }
 
@@ -408,7 +433,12 @@ class _StitchInput extends StatelessWidget {
           width: isFocused ? 1.5 : 1.0,
         ),
         boxShadow: isFocused
-            ? [BoxShadow(color: primaryColor.withValues(alpha: 0.08), blurRadius: 6, offset: const Offset(0, 2))]
+            ? [
+                BoxShadow(
+                    color: primaryColor.withValues(alpha: 0.08),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2))
+              ]
             : [],
       ),
       child: TextField(
@@ -421,20 +451,26 @@ class _StitchInput extends StatelessWidget {
         style: sc.bodyMD.copyWith(color: const Color(0xFF191C1E)),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: sc.bodyMD.copyWith(color: onSurfaceVariant.withValues(alpha: 0.7)),
+          hintStyle: sc.bodyMD
+              .copyWith(color: onSurfaceVariant.withValues(alpha: 0.7)),
           prefixIcon: Padding(
             padding: const EdgeInsets.only(left: 12, right: 8),
             child: Icon(prefixIcon, color: onSurfaceVariant, size: 20),
           ),
-          prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 0),
+          prefixIconConstraints:
+              const BoxConstraints(minWidth: 44, minHeight: 0),
           suffixIcon: suffixWidget != null
-              ? Padding(padding: const EdgeInsets.only(right: 12), child: suffixWidget)
+              ? Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: suffixWidget)
               : null,
-          suffixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 0),
+          suffixIconConstraints:
+              const BoxConstraints(minWidth: 44, minHeight: 0),
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
           counterText: '',
           filled: false,
         ),
@@ -479,7 +515,8 @@ class _LoginButtonState extends State<_LoginButton>
       reverseDuration: const Duration(milliseconds: 150),
     );
     _scale = Tween<double>(begin: 1.0, end: 0.97).animate(
-      CurvedAnimation(parent: _ctrl, curve: Curves.easeIn, reverseCurve: Curves.easeOut),
+      CurvedAnimation(
+          parent: _ctrl, curve: Curves.easeIn, reverseCurve: Curves.easeOut),
     );
   }
 
@@ -492,13 +529,20 @@ class _LoginButtonState extends State<_LoginButton>
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTapDown: (_) { if (!widget.isLoading) _ctrl.forward(); },
-      onTapUp:   (_) { if (!widget.isLoading) _ctrl.reverse(); },
-      onTapCancel: () { if (!widget.isLoading) _ctrl.reverse(); },
+      onTapDown: (_) {
+        if (!widget.isLoading) _ctrl.forward();
+      },
+      onTapUp: (_) {
+        if (!widget.isLoading) _ctrl.reverse();
+      },
+      onTapCancel: () {
+        if (!widget.isLoading) _ctrl.reverse();
+      },
       onTap: widget.isLoading ? null : widget.onPressed,
       child: AnimatedBuilder(
         animation: _scale,
-        builder: (_, child) => Transform.scale(scale: _scale.value, child: child),
+        builder: (_, child) =>
+            Transform.scale(scale: _scale.value, child: child),
         child: Container(
           width: double.infinity,
           height: 52,
